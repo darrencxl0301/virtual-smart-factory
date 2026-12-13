@@ -62,7 +62,7 @@ Q = Good count / Total count
 | Phase | Task | Acceptance |
 |---|---|---|
 | P0 | OpenPLC + Modbus | Read and write a real PLC runtime (done) |
-| P1 | Plant + PLC closed loop | 100 items sorted correctly, automated test |
+| P1 | Plant + PLC closed loop | 100 items sorted correctly, automated test (done, see [P1.md](P1.md)) |
 | P2 | Three.js + HMI | Live view and control in the browser |
 | P3 | Alarm + OEE + Docker | Reproducible start on a clean machine |
 | P4 | MES / SCADA / analytics | Extension modules reusing the same tags |
@@ -73,4 +73,4 @@ Q = Good count / Total count
 plc/  bridge/  plant/  api/  web/  analytics/  tests/  docs/  tools/
 ```
 
-Only `plc/`, `bridge/`, `tools/`, `docs/` exist so far.
+Present so far: `plc/`, `plant/`, `bridge/`, `tests/`, `tools/`, `docs/`.

@@ -1,0 +1,114 @@
+{
+  "generated": "2026-12-13 17:15:17 UTC",
+  "items": 100,
+  "seed": 42,
+  "environment": {
+    "runtime_version": "v4.4.1",
+    "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+    "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a",
+    "python": "3.13.18",
+    "host_cores": 2
+  },
+  "bundle": {
+    "zip": "build/sorting_line.zip",
+    "md5": "6b37391d0b9d24dcaccabf07ef412d26",
+    "bytes": 106717
+  },
+  "compile": {
+    "status": "SUCCESS",
+    "exit_code": 0
+  },
+  "result": {
+    "elapsed_s": 93.7,
+    "truth": {
+      "A": 50,
+      "DEFECT": 20,
+      "B": 30
+    },
+    "bins": {
+      "A": {
+        "A": 50
+      },
+      "B": {
+        "B": 30
+      },
+      "REJ": {
+        "DEFECT": 20
+      }
+    },
+    "plc": {
+      "state_word": 1,
+      "scan_count": 4762,
+      "total_in": 100,
+      "cmd_b": 30,
+      "cmd_rej": 20
+    },
+    "plant_max_step_lag_ms": 6.5,
+    "states_seen_during_sorting": {
+      "1": 9371
+    }
+  },
+  "checks": [
+    {
+      "name": "boot: RESET -> IDLE",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "START -> RUN",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "all items processed before timeout",
+      "pass": true,
+      "detail": "(94s)"
+    },
+    {
+      "name": "bin A holds exactly the type-A items",
+      "pass": true,
+      "detail": "{'A': 50} vs {'A': 50}"
+    },
+    {
+      "name": "bin B holds exactly the type-B items",
+      "pass": true,
+      "detail": "{'B': 30} vs {'B': 30}"
+    },
+    {
+      "name": "reject bin holds exactly the DEFECT items",
+      "pass": true,
+      "detail": "{'DEFECT': 20} vs {'DEFECT': 20}"
+    },
+    {
+      "name": "zero mis-sorted items",
+      "pass": true,
+      "detail": "misrouted=0"
+    },
+    {
+      "name": "PLC counters match ground truth",
+      "pass": true,
+      "detail": "PLC in/B/rej=100/30/20 truth=100/30/20"
+    },
+    {
+      "name": "no FAULT/ESTOP during the run",
+      "pass": true,
+      "detail": "states seen={1: 9371}"
+    },
+    {
+      "name": "every item was handled exactly once",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "STOP halts the belt with items on it",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "after stop/resume all items still sorted correctly",
+      "pass": true,
+      "detail": "bins={'A': {'A': 10}, 'B': {'B': 6}, 'REJ': {'DEFECT': 4}}"
+    }
+  ],
+  "all_passed": true
+}
