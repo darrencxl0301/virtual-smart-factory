@@ -1,0 +1,20 @@
+[
+  {
+    "name": "plant",
+    "protocol": "MODBUS",
+    "config": {
+      "type": "SLAVE",
+      "transport": "tcp",
+      "host": "127.0.0.1",
+      "port": 5021,
+      "slave_id": 1,
+      "timeout_ms": 500,
+      "reconnect": true,
+      "io_points": [
+        {"fc": 2,  "offset": "0", "iec_location": "%IX100.0", "len": 5, "cycle_time_ms": 20},
+        {"fc": 15, "offset": "0", "iec_location": "%QX100.0", "len": 4, "cycle_time_ms": 20},
+        {"fc": 16, "offset": "0", "iec_location": "%QW100",   "len": 2, "cycle_time_ms": 20}
+      ]
+    }
+  }
+]
