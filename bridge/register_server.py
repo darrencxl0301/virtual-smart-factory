@@ -31,6 +31,10 @@ class RegisterTable:
         with self._cv:
             self.di[addr] = bool(value)
 
+    def set_ir(self, addr: int, value: int) -> None:
+        with self._cv:
+            self.ir[addr] = int(value) & 0xFFFF
+
     def get_coil(self, addr: int) -> bool:
         with self._cv:
             return self.coils[addr]
