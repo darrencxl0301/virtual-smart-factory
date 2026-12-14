@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-14 01:40:41 UTC",
+  "generated": "2026-12-14 03:30:37 UTC",
   "items": 100,
   "seed": 42,
   "environment": {
@@ -11,8 +11,8 @@
   },
   "bundle": {
     "zip": "build/sorting_line.zip",
-    "md5": "b9c78687647ada5bc8bd10308c9e5376",
-    "bytes": 106720
+    "md5": "7a0f61a936ef82ac2854aac61ceec1df",
+    "bytes": 108460
   },
   "compile": {
     "status": "SUCCESS",
@@ -38,14 +38,16 @@
     },
     "plc": {
       "state_word": 1,
-      "scan_count": 4762,
+      "scan_count": 4763,
       "total_in": 100,
       "cmd_b": 30,
-      "cmd_rej": 20
+      "cmd_rej": 20,
+      "missed_divert": 0,
+      "fault_code": 0
     },
-    "plant_max_step_lag_ms": 20.6,
+    "plant_max_step_lag_ms": 16.6,
     "states_seen_during_sorting": {
-      "1": 9371
+      "1": 9372
     }
   },
   "checks": [
@@ -92,7 +94,7 @@
     {
       "name": "no FAULT/ESTOP during the run",
       "pass": true,
-      "detail": "states seen={1: 9371}"
+      "detail": "states seen={1: 9372}"
     },
     {
       "name": "every item was handled exactly once",

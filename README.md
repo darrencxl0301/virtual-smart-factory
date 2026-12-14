@@ -13,8 +13,8 @@ A real [OpenPLC Runtime v4](https://github.com/Autonomy-Logic/openplc-runtime) e
 | **P0** | OpenPLC v4 + Modbus loop proven end to end | **Done** (13/13 checks, see [docs/P0.md](docs/P0.md)) |
 | **P1** | Plant simulator + PLC closed loop, 100 items sorted correctly | **Done** (12/12 closed-loop checks, 14 unit tests, see [docs/P1.md](docs/P1.md)) |
 | **P2** | Three.js 3D view + browser HMI over FastAPI/WebSocket | **Done** (28/28 browser-driven checks, see [docs/P2.md](docs/P2.md)); also fixed a PLC diverter-timing bug found by it |
-| P3 | Alarms, OEE, Docker, reproducible start | Planned |
-| P4 | SCADA / MES / analytics extensions | Planned |
+| **P3** | Fault injection, alarms, OEE, E-stop accounting | **Done** (21/21 browser-driven checks + 22 E-stop trials, see [docs/P3.md](docs/P3.md)) |
+| P4 | Docker one-command start (needs a machine with Docker to verify); SCADA / MES / analytics extensions | Planned |
 
 Design and decisions: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -69,15 +69,17 @@ python3 tools/p2_verify.py --runtime-dir ./openplc-runtime --strucpp-dir ./STruC
 
 The PLC boots in ESTOP on purpose: click RESET, then START, then switch the infeed on. Details in [docs/P2.md](docs/P2.md).
 
+P3 adds a fault-injection card, an alarm list and OEE to the same HMI; checks: `python3 tools/p3_verify.py ...` and `python3 tools/estop_probe.py ...` (same arguments as `p2_verify.py`). Details in [docs/P3.md](docs/P3.md).
+
 ## Layout
 
 ```
 plc/      ST programs, tags.yaml (the single I/O map) and the generated Modbus master config
 plant/    Physical model of the sorting line (pure Python, no networking)
 bridge/   Modbus TCP slave, tag-map loader, plant <-> register link (only code that speaks Modbus on the plant side)
-server/   FastAPI app: real-time plant host, WebSocket state/command stream, optional managed OpenPLC start-up
+server/   FastAPI app: real-time plant host, WebSocket stream, fault injection, alarm board, OEE, optional managed OpenPLC start-up
 web/      Vite + Three.js 3D view and HMI panel (source only; `npm run build` produces web/dist)
-tools/    ST -> STruC++ -> program.zip bundler, runtime control, P0 / P1 / P2 verification, minimum-pitch probe
+tools/    ST -> STruC++ -> program.zip bundler, runtime control, P0-P3 verification, minimum-pitch and E-stop probes
 tests/    Unit tests (plant physics, tag map, ST/tag-map consistency, server layer, timing guard)
 docs/     Design, P0 / P1 / P2 findings, machine-readable evidence, screenshots
 ```
