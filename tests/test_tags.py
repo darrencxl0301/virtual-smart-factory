@@ -21,9 +21,9 @@ def test_master_config_blocks_are_contiguous_and_match_tags():
     cfg = tags.master_config(tags.load())
     pts = {p["fc"]: p for p in cfg[0]["config"]["io_points"]}
     assert pts[2]["iec_location"] == "%IX100.0" and pts[2]["len"] == 7
-    assert pts[4]["iec_location"] == "%IW100" and pts[4]["len"] == 1
+    assert pts[4]["iec_location"] == "%IW100" and pts[4]["len"] == 4
     assert pts[15]["iec_location"] == "%QX100.0" and pts[15]["len"] == 6
-    assert pts[16]["iec_location"] == "%QW100" and pts[16]["len"] == 5
+    assert pts[16]["iec_location"] == "%QW100" and pts[16]["len"] == 7
     assert all("len" in p and "length" not in p for p in pts.values())   # runtime v4 reads `len`
 
 

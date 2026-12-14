@@ -22,7 +22,7 @@
           "fc": 4,
           "offset": "0",
           "iec_location": "%IW100",
-          "len": 1,
+          "len": 4,
           "cycle_time_ms": 20
         },
         {
@@ -36,7 +36,7 @@
           "fc": 16,
           "offset": "0",
           "iec_location": "%QW100",
-          "len": 5,
+          "len": 7,
           "cycle_time_ms": 20
         }
       ]

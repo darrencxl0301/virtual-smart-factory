@@ -70,7 +70,11 @@ class PlantModel:
         # PLC command image (written by PlcLink)
         self.cmd: dict[str, int | bool] = {"conv_run": False, "divert_b": False, "divert_rej": False,
                                            "lamp_run": False, "lamp_fault": False, "lamp_estop": False}
-        self.plc_status: dict[str, int] = {"state_word": 0, "scan_count": 0, "total_in": 0, "cmd_b": 0, "cmd_rej": 0}
+        self.plc_status: dict[str, int] = {"state_word": 0, "scan_count": 0, "total_in": 0, "cmd_b": 0, "cmd_rej": 0,
+                                           "missed_divert": 0, "fault_code": 0}
+        # injected field faults (test bench); physics honours them, the PLC has to cope
+        self.faults: dict[str, bool] = {"pe_blocked": False, "belt_stall": False}
+        self.heartbeat = 0
         self.arm_b = 0.0
         self.arm_rej = 0.0
         # what happened to each item that left the belt (for viewers; physics never reads this)
@@ -104,10 +108,13 @@ class PlantModel:
         it = self._under_pe()
         return {
             "start_pb": self.start_pb, "stop_nc": self.stop_nc, "estop_nc": self.estop_nc, "reset_pb": self.reset_pb,
-            "pe_entry": it is not None,
+            "pe_entry": it is not None or self.faults["pe_blocked"],        # a stuck-on sensor reads blocked
             "type_b": it is not None and it.kind == "B",
             "type_defect": it is not None and it.kind == "DEFECT",
             "encoder": self.encoder,
+            "heartbeat": self.heartbeat,
+            "arm_b_ext": int(self.arm_b >= 0.99),
+            "arm_rej_ext": int(self.arm_rej >= 0.99),
         }
 
     def io_in(self, values: dict[str, int | bool]) -> None:
@@ -122,10 +129,13 @@ class PlantModel:
     def step(self, dt: float) -> None:
         c = self.cfg
         self.t += dt
-        # belt drive: first-order acceleration limit
+        self.heartbeat = (self.heartbeat + 1) % ENCODER_WRAP
+        # belt drive: first-order acceleration limit; a jammed motor does not move whatever the PLC commands
         target = c.belt_speed if self.cmd["conv_run"] else 0.0
         dv = c.belt_accel * dt
         self.speed += max(-dv, min(dv, target - self.speed))
+        if self.faults["belt_stall"]:
+            self.speed = 0.0
         dx = self.speed * dt
         self.travel_mm += dx * 1000.0
         for it in self.items:

@@ -15,6 +15,9 @@ tags:
   - {name: type_defect, area: di, index: 6, iec: "%IX100.6", dir: plant_to_plc}
   # --- plant -> PLC : input registers (FC4) -> %IW100
   - {name: encoder,     area: ir, index: 0, iec: "%IW100",   dir: plant_to_plc}   # belt travel in mm, wraps at 65536
+  - {name: heartbeat,   area: ir, index: 1, iec: "%IW101",   dir: plant_to_plc}   # plant tick counter; stops changing if the link or plant dies
+  - {name: arm_b_ext,   area: ir, index: 2, iec: "%IW102",   dir: plant_to_plc}   # diverter B extended limit switch (1 = fully out)
+  - {name: arm_rej_ext, area: ir, index: 3, iec: "%IW103",   dir: plant_to_plc}   # reject diverter extended limit switch
   # --- PLC -> plant : coils (FC15) <- %QX100.n
   - {name: conv_run,    area: co, index: 0, iec: "%QX100.0", dir: plc_to_plant}
   - {name: lamp_run,    area: co, index: 1, iec: "%QX100.1", dir: plc_to_plant}
@@ -28,3 +31,5 @@ tags:
   - {name: total_in,    area: hr, index: 2, iec: "%QW102",   dir: plc_to_plant}   # items detected at entry
   - {name: cmd_b,       area: hr, index: 3, iec: "%QW103",   dir: plc_to_plant}   # diverter-B commands issued
   - {name: cmd_rej,     area: hr, index: 4, iec: "%QW104",   dir: plc_to_plant}   # reject-diverter commands issued
+  - {name: missed_divert, area: hr, index: 5, iec: "%QW105", dir: plc_to_plant}  # diverter pulses cut before the arm reached its limit
+  - {name: fault_code,  area: hr, index: 6, iec: "%QW106",   dir: plc_to_plant}   # 0 none, 1 photo-eye blocked, 2 belt stalled, 3 link lost
