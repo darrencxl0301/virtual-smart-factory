@@ -1,0 +1,21 @@
+digraph tool {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.4, ranksep=0.5, pad=0.3, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, margin="0.16,0.09", color="#9aa4b2", fillcolor="#f5f7fa", fontcolor="#191919", penwidth=1.2];
+  edge  [fontname="DejaVu Sans", fontsize=10.5, color="#666666", fontcolor="#444444", penwidth=1.3, arrowsize=0.8];
+
+  tags [label="plc/tags.yaml\nsingle I/O map", fillcolor="#e6f0fc", color="#257de0"];
+  st   [label="plc/sorting_line.st\nStructured Text", fillcolor="#fdeee6", color="#f47230"];
+  gen  [label="tools/gen_master_conf.py\n→ sorting_line.master.json"];
+  stru [label="STruC++ v1.0.0\nST → C++ + debug map"];
+  zip  [label="tools/build_bundle.py\nprogram.zip (v4 bundle)"];
+  oplc [label="OpenPLC Runtime v4.4.1\ncompile · start · Modbus master", fillcolor="#fdeee6", color="#f47230"];
+  br   [label="bridge/ + plant/\nregister table, Modbus slave"];
+  tst  [label="tests/test_tags.py\nST located variables = tags.yaml\ncommitted JSON = generated JSON", fillcolor="#e9f6ec", color="#008a17"];
+
+  tags -> gen -> zip;
+  st -> stru -> zip -> oplc;
+  tags -> br;
+  tags -> tst [style=dashed, color="#008a17"];
+  st -> tst [style=dashed, color="#008a17"];
+  gen -> tst [style=dashed, color="#008a17"];
+}

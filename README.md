@@ -8,12 +8,26 @@ A PLC-in-the-loop sorting line you can run and break on a laptop. **A real [Open
 
 > A software simulation. It makes no claim of real-time determinism or functional-safety certification.
 
+**Full technical report with every design decision and figure: [docs/REPORT.md](docs/REPORT.md).**
+
+![Scorecard of verification results](docs/img/scorecard.png)
+
 ## What it demonstrates
 
 - **PLC logic against a real runtime.** Belt-encoder item tracking in a 16-slot queue, two diverters, start/stop/E-stop latching, a comms watchdog, stall and photo-eye supervision, a fault-code state machine. The ST source is in [plc/sorting_line.st](plc/sorting_line.st).
 - **Industrial protocol plumbing.** OpenPLC polls the plant over Modbus TCP; the single I/O map is [plc/tags.yaml](plc/tags.yaml).
 - **Fault injection and alarms.** Stuck photo-eye, belt stall and link loss, with an alarm board and OEE on the HMI.
 - **Evidence instead of claims.** Every phase has a scripted check whose results are committed as JSON in [docs/](docs/).
+
+## How it works
+
+![Architecture](docs/img/architecture.png)
+
+The PLC program is a state machine with latched E-stop and fault states, plus product tracking by belt-encoder travel (not by time), so a stopped belt or a fault cannot desynchronise it:
+
+![PLC state machine](docs/img/state-machine.png)
+
+![Product tracking along the belt](docs/img/line-geometry.png)
 
 ## Measured results
 
@@ -26,7 +40,25 @@ A PLC-in-the-loop sorting line you can run and break on a laptop. **A real [Open
 | **Bug found by the tests:** 300 ms diverter pulse at minimum item pitch | 19/60 mis-sorted; with a 150 ms pulse, 0/60 (guarded by `tests/test_timing.py`) |
 | E-stop mid-push, 22 trials | detection, not rescue: all 14 un-pushed items were counted in `missed_divert`, 0 silent losses |
 
-Limits are documented, not hidden: no exit sensor (a blind entry sensor is not detected), faults were injected on an empty belt, OEE uses a self-defined rated rate. See [docs/P2.md](docs/P2.md) and [docs/P3.md](docs/P3.md).
+**The bug the tests found.** At minimum item pitch a 300 ms diverter pulse left zero clearance to the next item, so it was sometimes pushed too. Measured on the real PLC, 60 items:
+
+![Pitch clearance](docs/img/pitch-clearance.png)
+
+![Mis-sorted items before and after the fix](docs/img/pitch-confusion.png)
+
+**Faults are detected and reported, with latency measured end to end:**
+
+![Fault detection latency](docs/img/chart-latency.png)
+
+**E-stop in the middle of a diverter pulse** cannot be rescued (the item is out of the arm's reach), but it is never silent:
+
+![E-stop sweep](docs/img/chart-estop.png)
+
+**The HMI** shows the live PLC image, alarms and OEE:
+
+![HMI screenshots](docs/img/hmi-gallery.png)
+
+Limits are documented, not hidden: no exit sensor (a blind entry sensor is not detected), faults were injected on an empty belt, OEE uses a self-defined rated rate. See [docs/REPORT.md](docs/REPORT.md#14-known-limits), [docs/P2.md](docs/P2.md) and [docs/P3.md](docs/P3.md).
 
 ## Status
 
@@ -40,16 +72,9 @@ Limits are documented, not hidden: no exit sensor (a blind entry sensor is not d
 
 Design and decisions: [docs/DESIGN.md](docs/DESIGN.md).
 
-## Architecture
+## Signal path
 
-```
-Browser: Three.js 3D view + HMI  <-- WebSocket -->  FastAPI server (server/)
-                                                          |
-Plant model (plant/)  <->  PlcLink + register table  <->  Modbus TCP slave (bridge/)
-                                                                  ^
-                                                                  | polled / written by
-                                                       OpenPLC Runtime v4  (ST program, 20 ms task)
-```
+![Modbus I/O map between the plant and the PLC](docs/img/io-map.png)
 
 OpenPLC acts as the Modbus **master**: it polls field inputs from the plant and writes outputs back, the way a PLC talks to remote I/O.
 
@@ -99,9 +124,9 @@ plant/    Physical model of the sorting line (pure Python, no networking)
 bridge/   Modbus TCP slave, tag-map loader, plant <-> register link (only code that speaks Modbus on the plant side)
 server/   FastAPI app: real-time plant host, WebSocket stream, fault injection, alarm board, OEE, optional managed OpenPLC start-up
 web/      Vite + Three.js 3D view and HMI panel (source only; `npm run build` produces web/dist)
-tools/    ST -> STruC++ -> program.zip bundler, runtime control, P0-P3 verification, minimum-pitch and E-stop probes
+tools/    ST -> STruC++ -> program.zip bundler, runtime control, P0-P3 verification, minimum-pitch and E-stop probes, demo recorder, figure generator
 tests/    Unit tests (plant physics, tag map, ST/tag-map consistency, server layer, timing guard)
-docs/     Design, P0 / P1 / P2 findings, machine-readable evidence, screenshots
+docs/     Technical report (REPORT.md), design, P0-P3 findings, machine-readable evidence, figures (img/), graphviz sources (diagrams/)
 ```
 
 ## License
