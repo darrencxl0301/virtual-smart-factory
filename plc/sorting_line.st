@@ -118,8 +118,8 @@ PROGRAM sorting_line
     END_IF;
   END_FOR;
 
-  pulse_b(IN := trig_b, PT := T#300ms);
-  pulse_rej(IN := trig_rej, PT := T#300ms);
+  pulse_b(IN := trig_b, PT := T#150ms);
+  pulse_rej(IN := trig_rej, PT := T#150ms);
 
   (* ---- outputs ---- *)
   conv_run   := (state = 1);

@@ -1,0 +1,414 @@
+{
+  "generated": "2026-12-14 01:46:06 UTC",
+  "environment": {
+    "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+    "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a",
+    "python": "3.13.18",
+    "host_cores": 2,
+    "browser": "158.0.8127.107"
+  },
+  "batch1": {
+    "items": 30,
+    "truth": {
+      "A": 15,
+      "B": 9,
+      "DEFECT": 6
+    },
+    "bins": {
+      "A": {
+        "A": 15
+      },
+      "B": {
+        "B": 9
+      },
+      "REJ": {
+        "DEFECT": 6
+      }
+    },
+    "plc": {
+      "total_in": 30,
+      "cmd_b": 9,
+      "cmd_rej": 6
+    }
+  },
+  "batch2": {
+    "items": 12,
+    "truth": {
+      "A": 6,
+      "B": 4,
+      "DEFECT": 2
+    },
+    "bins": {
+      "A": {
+        "A": 6
+      },
+      "B": {
+        "B": 4
+      },
+      "REJ": {
+        "DEFECT": 2
+      }
+    },
+    "trace": [
+      {
+        "at": "before STOP",
+        "plc": "RUN",
+        "speed": 0.5,
+        "items": [
+          [
+            32,
+            "DEFECT",
+            1.18
+          ],
+          [
+            33,
+            "A",
+            0.73
+          ],
+          [
+            34,
+            "DEFECT",
+            0.28
+          ]
+        ],
+        "arms": {
+          "b": 0.0,
+          "rej": 0.0
+        }
+      },
+      {
+        "at": "belt stopped by STOP",
+        "plc": "IDLE",
+        "speed": 0.0,
+        "items": [
+          [
+            32,
+            "DEFECT",
+            1.535
+          ],
+          [
+            33,
+            "A",
+            1.085
+          ],
+          [
+            34,
+            "DEFECT",
+            0.635
+          ],
+          [
+            35,
+            "B",
+            0.185
+          ]
+        ],
+        "arms": {
+          "b": 0.0,
+          "rej": 0.0
+        }
+      },
+      {
+        "at": "before E-STOP",
+        "plc": "RUN",
+        "speed": 0.5,
+        "items": [
+          [
+            33,
+            "A",
+            1.5
+          ],
+          [
+            34,
+            "DEFECT",
+            1.05
+          ],
+          [
+            35,
+            "B",
+            0.6
+          ],
+          [
+            36,
+            "A",
+            0.35
+          ]
+        ],
+        "arms": {
+          "b": 0.0,
+          "rej": 1.0
+        }
+      },
+      {
+        "at": "belt stopped by E-STOP",
+        "plc": "ESTOP",
+        "speed": 0.0,
+        "items": [
+          [
+            33,
+            "A",
+            1.735
+          ],
+          [
+            34,
+            "DEFECT",
+            1.285
+          ],
+          [
+            35,
+            "B",
+            0.835
+          ],
+          [
+            36,
+            "A",
+            0.585
+          ],
+          [
+            37,
+            "B",
+            0.135
+          ]
+        ],
+        "arms": {
+          "b": 0.0,
+          "rej": 0.0
+        }
+      }
+    ],
+    "events": [
+      {
+        "seq": 31,
+        "id": 31,
+        "kind": "B",
+        "bin": "B",
+        "x": 1.445
+      },
+      {
+        "seq": 32,
+        "id": 32,
+        "kind": "DEFECT",
+        "bin": "REJ",
+        "x": 1.95
+      },
+      {
+        "seq": 33,
+        "id": 35,
+        "kind": "B",
+        "bin": "B",
+        "x": 1.455
+      },
+      {
+        "seq": 34,
+        "id": 34,
+        "kind": "DEFECT",
+        "bin": "REJ",
+        "x": 1.955
+      },
+      {
+        "seq": 35,
+        "id": 33,
+        "kind": "A",
+        "bin": "A",
+        "x": 2.555
+      },
+      {
+        "seq": 36,
+        "id": 37,
+        "kind": "B",
+        "bin": "B",
+        "x": 1.45
+      },
+      {
+        "seq": 37,
+        "id": 36,
+        "kind": "A",
+        "bin": "A",
+        "x": 2.555
+      },
+      {
+        "seq": 38,
+        "id": 40,
+        "kind": "B",
+        "bin": "B",
+        "x": 1.455
+      },
+      {
+        "seq": 39,
+        "id": 38,
+        "kind": "A",
+        "bin": "A",
+        "x": 2.555
+      },
+      {
+        "seq": 40,
+        "id": 39,
+        "kind": "A",
+        "bin": "A",
+        "x": 2.555
+      },
+      {
+        "seq": 41,
+        "id": 41,
+        "kind": "A",
+        "bin": "A",
+        "x": 2.555
+      },
+      {
+        "seq": 42,
+        "id": 42,
+        "kind": "A",
+        "bin": "A",
+        "x": 2.555
+      }
+    ]
+  },
+  "observations": {
+    "plant_loop_max_lag_ms_5s_window": 10.0,
+    "final_scan_rate_per_s": 50.5,
+    "render_fps_cap": 8,
+    "note": "software GL (swiftshader) in a 2-core VM; the lag figure includes browser rendering load"
+  },
+  "checks": [
+    {
+      "name": "OpenPLC compiled the ST program, runs it, and its Modbus master is polling the plant",
+      "pass": true,
+      "detail": "(6s from server start)"
+    },
+    {
+      "name": "HMI connects over WebSocket and lists every tag from tags.yaml with its IEC address",
+      "pass": true,
+      "detail": "(19 tags)"
+    },
+    {
+      "name": "3D scene created (WebGL canvas drawing, belt model present)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "HMI shows the PLC's boot fail-safe: ESTOP latched, hint says press RESET",
+      "pass": true,
+      "detail": "state='ESTOP'"
+    },
+    {
+      "name": "click RESET -> PLC state IDLE",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click START -> PLC state RUN",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "belt reaches full speed (plant model, via PLC conv_run)",
+      "pass": true,
+      "detail": "speed=0.5"
+    },
+    {
+      "name": "click Infeed -> button shows ON and plant starts feeding",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "batch 1 fully processed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "every bin holds exactly its own kind, counts equal ground truth",
+      "pass": true,
+      "detail": "bins={'A': {'A': 15}, 'B': {'B': 9}, 'REJ': {'DEFECT': 6}} truth={'A': 15, 'B': 9, 'DEFECT': 6}"
+    },
+    {
+      "name": "HMI 'Mis-sorted' readout is 0 and bin counters match",
+      "pass": true,
+      "detail": "(HMI A/B/REJ = 15/9/6)"
+    },
+    {
+      "name": "PLC's own counters agree with ground truth (detected / diverter B / reject)",
+      "pass": true,
+      "detail": "PLC=30/9/6 truth=30/9/6"
+    },
+    {
+      "name": "3D scene shows one block in each bin per sorted item",
+      "pass": true,
+      "detail": "3D={'A': 15, 'B': 9, 'REJ': 6} expected={'A': 15, 'B': 9, 'REJ': 6}"
+    },
+    {
+      "name": "PLC stayed in IDLE/RUN throughout batch 1",
+      "pass": true,
+      "detail": "states seen=['RUN']"
+    },
+    {
+      "name": "Load batch clears bins; HMI and 3D scene reset to empty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click STOP -> PLC IDLE and belt halts with items on it",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click START -> RUN again",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click E-STOP -> PLC ESTOP, belt stops, ESTOP lamp lit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "releasing E-STOP does NOT restart the line (PLC stays latched in ESTOP, belt stays stopped)",
+      "pass": true,
+      "detail": "state=ESTOP speed=0.0"
+    },
+    {
+      "name": "START is ignored while ESTOP is latched",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click RESET -> IDLE, belt still stopped (explicit START needed)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click START -> RUN",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "batch 2 completes after STOP/START and E-STOP/RESET/START",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "batch 2: every item still in the correct bin (tracking survived stop and e-stop)",
+      "pass": true,
+      "detail": "bins={'A': {'A': 6}, 'B': {'B': 4}, 'REJ': {'DEFECT': 2}} truth={'A': 6, 'B': 4, 'DEFECT': 2}"
+    },
+    {
+      "name": "PLC counters keep counting across batches (cumulative detected = both batches)",
+      "pass": true,
+      "detail": "total_in=42"
+    },
+    {
+      "name": "server answers malformed/unknown WebSocket commands with errors and keeps running",
+      "pass": true,
+      "detail": "errors=['invalid JSON', \"unknown or malformed command: {'cmd': 'rm -rf'}\"]"
+    },
+    {
+      "name": "server still healthy and PLC master still connected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no JavaScript errors in the browser console",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "all_passed": true
+}

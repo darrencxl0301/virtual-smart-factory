@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13 17:15:17 UTC",
+  "generated": "2026-12-14 01:40:41 UTC",
   "items": 100,
   "seed": 42,
   "environment": {
@@ -11,8 +11,8 @@
   },
   "bundle": {
     "zip": "build/sorting_line.zip",
-    "md5": "6b37391d0b9d24dcaccabf07ef412d26",
-    "bytes": 106717
+    "md5": "b9c78687647ada5bc8bd10308c9e5376",
+    "bytes": 106720
   },
   "compile": {
     "status": "SUCCESS",
@@ -43,7 +43,7 @@
       "cmd_b": 30,
       "cmd_rej": 20
     },
-    "plant_max_step_lag_ms": 6.5,
+    "plant_max_step_lag_ms": 20.6,
     "states_seen_during_sorting": {
       "1": 9371
     }

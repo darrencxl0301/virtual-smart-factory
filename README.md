@@ -12,7 +12,7 @@ A real [OpenPLC Runtime v4](https://github.com/Autonomy-Logic/openplc-runtime) e
 |---|---|---|
 | **P0** | OpenPLC v4 + Modbus loop proven end to end | **Done** (13/13 checks, see [docs/P0.md](docs/P0.md)) |
 | **P1** | Plant simulator + PLC closed loop, 100 items sorted correctly | **Done** (12/12 closed-loop checks, 14 unit tests, see [docs/P1.md](docs/P1.md)) |
-| P2 | Three.js 3D view + HMI | Planned |
+| **P2** | Three.js 3D view + browser HMI over FastAPI/WebSocket | **Done** (28/28 browser-driven checks, see [docs/P2.md](docs/P2.md)); also fixed a PLC diverter-timing bug found by it |
 | P3 | Alarms, OEE, Docker, reproducible start | Planned |
 | P4 | SCADA / MES / analytics extensions | Planned |
 
@@ -21,6 +21,8 @@ Design and decisions: [docs/DESIGN.md](docs/DESIGN.md).
 ## Architecture
 
 ```
+Browser: Three.js 3D view + HMI  <-- WebSocket -->  FastAPI server (server/)
+                                                          |
 Plant model (plant/)  <->  PlcLink + register table  <->  Modbus TCP slave (bridge/)
                                                                   ^
                                                                   | polled / written by
@@ -53,15 +55,27 @@ sudo python3 tools/p1_verify.py --runtime-dir ./openplc-runtime --strucpp-dir ./
 
 Results are written to `docs/p0-evidence.json` and `docs/p1-evidence.json`. The P1 run sorts 100 items in real time (about 2.5 minutes).
 
+## Run the 3D HMI (P2)
+
+```bash
+(cd web && npm ci && npm run build)
+python3 -m server --runtime-dir ./openplc-runtime --strucpp-dir ./STruCpp     # open http://127.0.0.1:8000
+python3 tools/p2_verify.py --runtime-dir ./openplc-runtime --strucpp-dir ./STruCpp   # browser-driven end-to-end check (needs Chrome + playwright)
+```
+
+The PLC boots in ESTOP on purpose: click RESET, then START, then switch the infeed on. Details in [docs/P2.md](docs/P2.md).
+
 ## Layout
 
 ```
 plc/      ST programs, tags.yaml (the single I/O map) and the generated Modbus master config
 plant/    Physical model of the sorting line (pure Python, no networking)
 bridge/   Modbus TCP slave, tag-map loader, plant <-> register link (only code that speaks Modbus on the plant side)
-tools/    ST -> STruC++ -> program.zip bundler, runtime control, P0 / P1 verification
-tests/    Unit tests (plant physics, tag map, ST/tag-map consistency)
-docs/     Design, P0 and P1 findings, machine-readable evidence
+server/   FastAPI app: real-time plant host, WebSocket state/command stream, optional managed OpenPLC start-up
+web/      Vite + Three.js 3D view and HMI panel (source only; `npm run build` produces web/dist)
+tools/    ST -> STruC++ -> program.zip bundler, runtime control, P0 / P1 / P2 verification, minimum-pitch probe
+tests/    Unit tests (plant physics, tag map, ST/tag-map consistency, server layer, timing guard)
+docs/     Design, P0 / P1 / P2 findings, machine-readable evidence, screenshots
 ```
 
 ## License
