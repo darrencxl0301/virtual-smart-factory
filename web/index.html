@@ -45,6 +45,14 @@
         <button id="btn-reload">Load batch</button>
       </div>
     </section>
+    <section class="card" id="faults">
+      <h2>Fault injection <small>(test bench: the PLC is not told)</small></h2>
+      <div class="row">
+        <button id="f-pe_blocked" class="tog" data-fault="pe_blocked">Photo-eye stuck</button>
+        <button id="f-belt_stall" class="tog" data-fault="belt_stall">Belt stall</button>
+        <button id="f-comms_loss" class="tog" data-fault="comms_loss">Link loss</button>
+      </div>
+    </section>
     <section class="card grow">
       <h2>Event log</h2>
       <ul id="log"></ul>
@@ -64,13 +72,27 @@
         <tr><td>On belt / queued</td><td id="c-belt">0 / 0</td></tr>
         <tr><td>PLC: items detected</td><td id="p-in">0</td></tr>
         <tr><td>PLC: diverter B / reject cmds</td><td id="p-cmd">0 / 0</td></tr>
+        <tr><td>PLC: missed diverts</td><td id="p-missed">0</td></tr>
         <tr><td>PLC scan counter</td><td id="p-scan">0</td></tr>
       </table>
     </section>
     <section class="card">
-      <h2>I/O tags <small>live from the PLC image</small></h2>
-      <div id="tags" class="tags"></div>
+      <h2>OEE <small id="oee-sub">this run</small></h2>
+      <table class="kv">
+        <tr><td>Availability</td><td id="o-a">-</td></tr>
+        <tr><td>Performance</td><td id="o-p">-</td></tr>
+        <tr><td>Quality</td><td id="o-q">-</td></tr>
+        <tr class="big"><td>OEE</td><td id="o-oee">-</td></tr>
+      </table>
     </section>
+    <section class="card grow">
+      <h2>Alarms <button id="btn-ack" class="mini">Acknowledge all</button></h2>
+      <ul id="alarms"><li class="dim">no alarms</li></ul>
+    </section>
+    <details class="card">
+      <summary>I/O tags <small>live from the PLC image</small></summary>
+      <div id="tags" class="tags"></div>
+    </details>
   </aside>
   <script type="module" src="/src/main.js"></script>
 </body>

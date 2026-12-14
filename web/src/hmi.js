@@ -1,5 +1,6 @@
 // DOM side of the HMI: buttons -> commands, snapshot -> readouts. No simulation logic lives here.
 const $ = (id) => document.getElementById(id)
+const FAULT_TEXT = { 1: 'Photo-eye blocked too long.', 2: 'Belt stalled: commanded to run but the encoder is not moving.', 3: 'Plant link lost: the heartbeat stopped.' }
 const OK = { A: 'A', B: 'B', REJ: 'DEFECT' }       // the only kind each bin may hold
 
 export class HMI {
@@ -16,6 +17,10 @@ export class HMI {
     $('btn-estop').onclick = () => link.send({ cmd: 'estop', engaged: !this.estopEngaged })
     $('btn-infeed').onclick = () => link.send({ cmd: 'infeed', on: !this.infeedOn })
     $('chk-endless').onchange = (e) => link.send({ cmd: 'endless', on: e.target.checked })
+    for (const b of document.querySelectorAll('[data-fault]')) {
+      b.onclick = () => link.send({ cmd: 'fault', name: b.dataset.fault, on: !this.faults?.[b.dataset.fault] })
+    }
+    $('btn-ack').onclick = () => link.send({ cmd: 'ack' })
     $('btn-reload').onclick = () => link.send({ cmd: 'reload', n: +$('in-n').value || 30, seed: +$('in-seed').value || 42 })
   }
 
@@ -25,7 +30,7 @@ export class HMI {
     const b = $('b-ws')
     b.textContent = on ? 'server connected' : 'server offline'
     b.className = 'badge ' + (on ? 'ok' : 'off')
-    for (const id of ['btn-start', 'btn-stop', 'btn-reset', 'btn-estop', 'btn-infeed', 'btn-reload']) $(id).disabled = !on
+    for (const id of ['btn-start', 'btn-stop', 'btn-reset', 'btn-estop', 'btn-infeed', 'btn-reload', 'btn-ack', 'f-pe_blocked', 'f-belt_stall', 'f-comms_loss']) $(id).disabled = !on
     if (!on && wasOn) this.log('connection to the server lost, retrying')
   }
 
@@ -60,12 +65,12 @@ export class HMI {
     const p = s.plc
     if (p.phase === 'error') return `PLC start-up failed: ${p.detail}`
     if (['building', 'starting-runtime', 'compiling', 'starting-plc'].includes(p.phase)) return `Preparing the PLC: ${p.phase.replace('-', ' ')}... ${p.detail}`
-    if (!p.master_connected) return 'Waiting for the PLC (OpenPLC Modbus master) to connect to the plant on port 5021.'
+    if (!p.master_connected) return p.ever_linked ? 'PLC link lost: no Modbus traffic. The plant dropped the belt and diverter outputs by itself (drive watchdog).' : 'Waiting for the PLC (OpenPLC Modbus master) to connect to the plant on port 5021.'
     switch (p.state) {
       case 'ESTOP': return s.panel.estop_nc ? 'ESTOP is latched in the PLC. Press RESET to clear it (the PLC boots in this state on purpose).' : 'E-STOP is pressed. Release it (click again), then press RESET.'
       case 'IDLE': return 'Ready. Press START to run the belt, and switch the infeed on.'
       case 'RUN': return 'Running. The PLC tracks each item by belt travel and fires the diverters.'
-      case 'FAULT': return 'Fault latched (photo-eye blocked too long). Clear the cause, then press RESET.'
+      case 'FAULT': return `${FAULT_TEXT[p.fault_code] || 'Fault'} Clear the cause (switch the injected fault off), then press RESET.`
       default: return ''
     }
   }
@@ -107,6 +112,34 @@ export class HMI {
     $('p-in').textContent = p.total_in
     $('p-cmd').textContent = `${p.cmd_b} / ${p.cmd_rej}`
     $('p-scan').textContent = p.scan_count
+    const mm = $('p-missed'); mm.textContent = p.missed_divert; mm.className = p.missed_divert ? 'bad' : ''
+
+    // fault injection toggles
+    this.faults = s.faults
+    for (const b of document.querySelectorAll('[data-fault]')) b.classList.toggle('fault-on', !!s.faults[b.dataset.fault])
+
+    // OEE
+    const pct = (v) => (v === null || v === undefined ? '-' : (v * 100).toFixed(1) + ' %')
+    $('o-a').textContent = pct(s.oee.availability); $('o-p').textContent = pct(s.oee.performance)
+    $('o-q').textContent = pct(s.oee.quality); $('o-oee').textContent = pct(s.oee.oee)
+    $('oee-sub').textContent = `run ${s.oee.run_s}s of ${s.oee.planned_s}s planned`
+
+    // alarms
+    const ul = $('alarms')
+    const sig = JSON.stringify(s.alarms.map((a) => [a.id, a.active, a.acked, a.count]))
+    if (sig !== this.alarmSig) {
+      this.alarmSig = sig
+      ul.innerHTML = ''
+      if (!s.alarms.length) ul.innerHTML = '<li class="dim">no alarms</li>'
+      for (const a of s.alarms) {
+        const li = document.createElement('li')
+        li.className = `sev-${a.severity} ${a.active ? 'active' : 'cleared'} ${a.acked ? 'acked' : ''}`
+        const t = new Date(a.raised * 1000).toLocaleTimeString([], { hour12: false })
+        li.innerHTML = `<time>${t}</time><span class="txt">${a.text}${a.count > 1 ? ` (x${a.count})` : ''}</span>`
+        if (!a.acked) { const b = document.createElement('button'); b.textContent = 'Ack'; b.onclick = () => this.link.send({ cmd: 'ack', id: a.id }); li.appendChild(b) }
+        ul.appendChild(li)
+      }
+    }
 
     // tags
     if (this.tagRows) for (const [name, row] of Object.entries(this.tagRows)) {
