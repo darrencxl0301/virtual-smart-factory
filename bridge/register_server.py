@@ -135,21 +135,26 @@ class RegisterServer:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None
         self._ready = threading.Event()
-        self.connections = 0
+        self.connections = 0          # total accepted since start
+        self.active = 0               # currently open
+        self.last_request = 0.0       # time.monotonic() of the last request served
 
     async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self.connections += 1
+        self.active += 1
         try:
             while True:
                 hdr = await reader.readexactly(7)
                 tid, pid, length, unit = struct.unpack(">HHHB", hdr)
                 pdu = await reader.readexactly(length - 1)
                 rsp = _handle_pdu(self.table, pdu)
+                self.last_request = time.monotonic()
                 writer.write(struct.pack(">HHHB", tid, pid, len(rsp) + 1, unit) + rsp)
                 await writer.drain()
         except (asyncio.IncompleteReadError, ConnectionError):
             pass
         finally:
+            self.active -= 1
             writer.close()
 
     def _run(self) -> None:

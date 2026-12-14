@@ -73,6 +73,9 @@ class PlantModel:
         self.plc_status: dict[str, int] = {"state_word": 0, "scan_count": 0, "total_in": 0, "cmd_b": 0, "cmd_rej": 0}
         self.arm_b = 0.0
         self.arm_rej = 0.0
+        # what happened to each item that left the belt (for viewers; physics never reads this)
+        self.events: deque[dict] = deque(maxlen=64)
+        self._event_seq = 0
 
     # ---- helpers ---------------------------------------------------------------------------------
     def _centre(self, it: Item) -> float:
@@ -87,6 +90,13 @@ class PlantModel:
             if it.pos >= self.cfg.pe_x and it.pos - self.cfg.item_len <= self.cfg.pe_x:
                 return it
         return None
+
+    def _leave(self, it: Item, bin_name: str) -> None:
+        self.bins[bin_name][it.kind] += 1
+        self.items.remove(it)
+        self._event_seq += 1
+        self.events.append({"seq": self._event_seq, "id": it.id, "kind": it.kind, "bin": bin_name,
+                            "x": round(self._centre(it), 4)})
 
     # ---- I/O images ------------------------------------------------------------------------------
     def io_out(self) -> dict[str, int | bool]:
@@ -129,13 +139,11 @@ class PlantModel:
             if arm >= 0.99:
                 for it in list(self.items):
                     if abs(self._centre(it) - x) <= c.div_window:
-                        self.bins[name][it.kind] += 1
-                        self.items.remove(it)
+                        self._leave(it, name)
         # items leaving the end of the belt drop into bin A
         for it in list(self.items):
             if it.pos - c.item_len >= c.belt_length:
-                self.bins["A"][it.kind] += 1
-                self.items.remove(it)
+                self._leave(it, "A")
         # infeed
         self._since_spawn += dt
         if self.feed_enabled and self.feed and self._since_spawn >= c.spawn_interval:
