@@ -1,26 +1,44 @@
 # virtual-smart-factory
 
-PLC-in-the-loop virtual factory simulation.
+A PLC-in-the-loop sorting line you can run and break on a laptop. **A real [OpenPLC Runtime v4](https://github.com/Autonomy-Logic/openplc-runtime) runs IEC 61131-3 Structured Text as a Modbus master** against a Python plant model, with a 3D browser HMI on top. Sorting, supervision and fault handling live in the PLC program, not in Python.
 
-A real [OpenPLC Runtime v4](https://github.com/Autonomy-Logic/openplc-runtime) executes IEC 61131-3 Structured Text and controls a software-simulated production line over Modbus TCP. The control decisions live in the PLC program, not in Python.
+![Demo: RESET, START, a batch gets sorted, a stuck photo-eye trips FAULT, then recovery](docs/img/demo.gif)
 
-> This is a software simulation. It makes no claim of real-time determinism or functional-safety certification.
+*Recorded from the real run (OpenPLC, headless Chrome): RESET, START, sort 12 items, inject a stuck photo-eye, FAULT + alarm, clear, RESET, START.*
+
+> A software simulation. It makes no claim of real-time determinism or functional-safety certification.
+
+## What it demonstrates
+
+- **PLC logic against a real runtime.** Belt-encoder item tracking in a 16-slot queue, two diverters, start/stop/E-stop latching, a comms watchdog, stall and photo-eye supervision, a fault-code state machine. The ST source is in [plc/sorting_line.st](plc/sorting_line.st).
+- **Industrial protocol plumbing.** OpenPLC polls the plant over Modbus TCP; the single I/O map is [plc/tags.yaml](plc/tags.yaml).
+- **Fault injection and alarms.** Stuck photo-eye, belt stall and link loss, with an alarm board and OEE on the HMI.
+- **Evidence instead of claims.** Every phase has a scripted check whose results are committed as JSON in [docs/](docs/).
+
+## Measured results
+
+| What | Result |
+|---|---|
+| Closed loop, 100 items on the real PLC | 12/12 checks, PLC counters equal ground truth, worst scan lag 16.6 ms |
+| Browser-driven HMI check (P2) | 28/28 |
+| Browser-driven fault / alarm / OEE check (P3) | 21/21 |
+| Fault detection latency from click | stuck photo-eye 1.11 s, belt stall 1.98 s, link loss: belt stopped 0.54 s |
+| **Bug found by the tests:** 300 ms diverter pulse at minimum item pitch | 19/60 mis-sorted; with a 150 ms pulse, 0/60 (guarded by `tests/test_timing.py`) |
+| E-stop mid-push, 22 trials | detection, not rescue: all 14 un-pushed items were counted in `missed_divert`, 0 silent losses |
+
+Limits are documented, not hidden: no exit sensor (a blind entry sensor is not detected), faults were injected on an empty belt, OEE uses a self-defined rated rate. See [docs/P2.md](docs/P2.md) and [docs/P3.md](docs/P3.md).
 
 ## Status
 
 | Phase | Scope | State |
 |---|---|---|
-| **P0** | OpenPLC v4 + Modbus loop proven end to end | **Done** (13/13 checks, see [docs/P0.md](docs/P0.md)) |
-| **P1** | Plant simulator + PLC closed loop, 100 items sorted correctly | **Done** (12/12 closed-loop checks, 14 unit tests, see [docs/P1.md](docs/P1.md)) |
-| **P2** | Three.js 3D view + browser HMI over FastAPI/WebSocket | **Done** (28/28 browser-driven checks, see [docs/P2.md](docs/P2.md)); also fixed a PLC diverter-timing bug found by it |
-| **P3** | Fault injection, alarms, OEE, E-stop accounting | **Done** (21/21 browser-driven checks + 22 E-stop trials, see [docs/P3.md](docs/P3.md)) |
-| P4 | Docker one-command start (needs a machine with Docker to verify); SCADA / MES / analytics extensions | Planned |
+| **P0** | OpenPLC v4 + Modbus loop proven end to end | **Done** ([docs/P0.md](docs/P0.md)) |
+| **P1** | Plant simulator + PLC closed loop, 100 items sorted correctly | **Done** ([docs/P1.md](docs/P1.md)) |
+| **P2** | Three.js 3D view + browser HMI over FastAPI/WebSocket | **Done** ([docs/P2.md](docs/P2.md)) |
+| **P3** | Fault injection, alarms, OEE, E-stop accounting | **Done** ([docs/P3.md](docs/P3.md)) |
+| P4 | SCADA / MES / analytics extensions | Planned |
 
 Design and decisions: [docs/DESIGN.md](docs/DESIGN.md).
-
-![HMI with the 3D sorting line driven by a real OpenPLC runtime](docs/img/p2-hmi-running.png)
-
-*Screenshot from the browser-driven verification run: every number on the right comes from the live PLC image.*
 
 ## Architecture
 
@@ -68,6 +86,8 @@ python3 tools/p2_verify.py --runtime-dir ./openplc-runtime --strucpp-dir ./STruC
 ```
 
 The PLC boots in ESTOP on purpose: click RESET, then START, then switch the infeed on. Details in [docs/P2.md](docs/P2.md).
+
+The demo GIF is regenerated with `python3 tools/record_demo.py ...` (same arguments, needs ffmpeg).
 
 P3 adds a fault-injection card, an alarm list and OEE to the same HMI; checks: `python3 tools/p3_verify.py ...` and `python3 tools/estop_probe.py ...` (same arguments as `p2_verify.py`). Details in [docs/P3.md](docs/P3.md).
 
