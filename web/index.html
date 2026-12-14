@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Virtual Smart Factory - Sorting Line HMI</title>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <header id="topbar">
+    <div class="title">Virtual Smart Factory <span>sorting line</span></div>
+    <div class="badges">
+      <span id="b-ws" class="badge off">server</span>
+      <span id="b-plc" class="badge off">PLC</span>
+      <span id="b-lag" class="badge dim">lag -</span>
+    </div>
+  </header>
+  <aside id="left">
+    <section class="card" id="panel">
+      <h2>Operator panel</h2>
+      <div id="state" class="state s-idle">-</div>
+      <div id="hint" class="hint"></div>
+      <div class="btnrow">
+        <button id="btn-start" class="pb green">START</button>
+        <button id="btn-stop" class="pb black">STOP</button>
+        <button id="btn-reset" class="pb blue">RESET</button>
+      </div>
+      <button id="btn-estop" class="estop" aria-pressed="false"><span class="mush"></span><span id="estop-label">E-STOP</span></button>
+      <div class="lamps">
+        <span class="lamp" id="l-run"><i></i>RUN</span>
+        <span class="lamp" id="l-fault"><i></i>FAULT</span>
+        <span class="lamp" id="l-estop"><i></i>ESTOP</span>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Infeed <small>(plant side, not the PLC)</small></h2>
+      <div class="row">
+        <button id="btn-infeed" class="tog">Infeed OFF</button>
+        <label class="chk"><input id="chk-endless" type="checkbox" /> endless</label>
+      </div>
+      <div class="row">
+        <label>batch <input id="in-n" type="number" min="1" max="500" value="30" /></label>
+        <label>seed <input id="in-seed" type="number" value="42" /></label>
+        <button id="btn-reload">Load batch</button>
+      </div>
+    </section>
+    <section class="card grow">
+      <h2>Event log</h2>
+      <ul id="log"></ul>
+    </section>
+  </aside>
+  <aside id="right">
+    <section class="card">
+      <h2>Production</h2>
+      <table class="kv">
+        <tr><th></th><th>in bin</th><th>spawned</th></tr>
+        <tr><td><i class="dot ka"></i>Bin A</td><td id="c-a">0</td><td class="dim" id="e-a">-</td></tr>
+        <tr><td><i class="dot kb"></i>Bin B</td><td id="c-b">0</td><td class="dim" id="e-b">-</td></tr>
+        <tr><td><i class="dot kd"></i>Reject</td><td id="c-r">0</td><td class="dim" id="e-r">-</td></tr>
+      </table>
+      <table class="kv">
+        <tr><td>Mis-sorted</td><td id="c-mis">0</td></tr>
+        <tr><td>On belt / queued</td><td id="c-belt">0 / 0</td></tr>
+        <tr><td>PLC: items detected</td><td id="p-in">0</td></tr>
+        <tr><td>PLC: diverter B / reject cmds</td><td id="p-cmd">0 / 0</td></tr>
+        <tr><td>PLC scan counter</td><td id="p-scan">0</td></tr>
+      </table>
+    </section>
+    <section class="card">
+      <h2>I/O tags <small>live from the PLC image</small></h2>
+      <div id="tags" class="tags"></div>
+    </section>
+  </aside>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
