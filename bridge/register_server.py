@@ -138,8 +138,12 @@ class RegisterServer:
         self.connections = 0          # total accepted since start
         self.active = 0               # currently open
         self.last_request = 0.0       # time.monotonic() of the last request served
+        self.paused = False           # fault injection: drop every connection and refuse new ones
 
     async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        if self.paused:
+            writer.close()
+            return
         self.connections += 1
         self.active += 1
         try:
@@ -147,6 +151,8 @@ class RegisterServer:
                 hdr = await reader.readexactly(7)
                 tid, pid, length, unit = struct.unpack(">HHHB", hdr)
                 pdu = await reader.readexactly(length - 1)
+                if self.paused:
+                    break
                 rsp = _handle_pdu(self.table, pdu)
                 self.last_request = time.monotonic()
                 writer.write(struct.pack(">HHHB", tid, pid, len(rsp) + 1, unit) + rsp)

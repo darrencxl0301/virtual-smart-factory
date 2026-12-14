@@ -14,11 +14,16 @@ from bridge.plc_link import PlcLink
 from bridge.register_server import RegisterServer, RegisterTable
 from plant.model import PlantConfig, PlantModel, build_feed
 
+from .ops import FAULT_KEYS, AlarmBoard, Oee
+
 DT = 0.01                       # plant physics step, s
 PULSE_S = 0.2                   # a momentary button is held this long (10 PLC scans at 20 ms)
 STATES = ("IDLE", "RUN", "FAULT", "ESTOP")
 BUTTONS = {"start": "start_pb", "reset": "reset_pb", "stop": "stop_nc"}   # stop is normally-closed
 ENDLESS_REFILL = 20
+WATCHDOG_S = 1.0                # drive / valve watchdog: no Modbus master traffic for this long drops the outputs
+STARTUP_PHASES = ("building", "starting-runtime", "compiling", "starting-plc")
+FAULT_NAMES = ("pe_blocked", "belt_stall", "comms_loss")
 
 
 class Simulation:
@@ -39,6 +44,11 @@ class Simulation:
         self.ticks = 0
         self.scan_rate = 0.0
         self._scan_ref: tuple[float, int] = (time.perf_counter(), 0)
+        self.comms_loss = False
+        self.link_ok = False
+        self.ever_linked = False
+        self.alarms = AlarmBoard()
+        self.oee = Oee(self.plant.cfg.spawn_interval)
         self.phase = "no-plc"                          # shown in the HMI: what the PLC side is doing
         self.phase_detail = ""
         self.link.exchange()
@@ -82,11 +92,41 @@ class Simulation:
             p.feed.extend(build_feed(ENDLESS_REFILL, self._seed))
         p.step(DT)
         self.link.exchange()
+        if self.server is not None:
+            self.link_ok = time.monotonic() - self.server.last_request < WATCHDOG_S and self.server.active > 0
+            if not self.link_ok:                           # no master: the drive and valves de-energise by themselves
+                for k in ("conv_run", "divert_b", "divert_rej"):
+                    p.cmd[k] = False
+            self.ever_linked = self.ever_linked or self.link_ok
+        self._supervise()
         self.ticks += 1
         if t - self._scan_ref[0] >= 1.0:
             scans = p.plc_status["scan_count"]
             self.scan_rate = ((scans - self._scan_ref[1]) & 0xFFFF) / (t - self._scan_ref[0])
             self._scan_ref = (t, scans)
+
+    def _plc_state(self) -> str:
+        w = self.plant.plc_status["state_word"]
+        return STATES[w] if 0 <= w < len(STATES) else f"?{w}"
+
+    def _supervise(self) -> None:
+        p = self.plant
+        if self.phase in STARTUP_PHASES:               # the runtime may briefly run a cached program while we replace it
+            self.alarms = AlarmBoard()
+            self.ever_linked = False
+            return
+        live = self.server is None or self.link_ok
+        state = self._plc_state() if live else "UNKNOWN"
+        work = (p.feed_enabled and bool(p.feed)) or bool(p.items)
+        self.oee.update(DT, state == "RUN", work)
+        active: set[str] = set()
+        if state == "ESTOP":
+            active.add("estop")
+        if state == "FAULT" and p.plc_status["fault_code"] in FAULT_KEYS:
+            active.add(FAULT_KEYS[p.plc_status["fault_code"]])
+        if self.server is not None and self.ever_linked and not self.link_ok:
+            active.add("link_lost")
+        self.alarms.evaluate(active, p.plc_status["missed_divert"])
 
     # ---- operator commands ---------------------------------------------------------------------
     def _set_button(self, name: str, released: bool) -> None:
@@ -116,6 +156,22 @@ class Simulation:
         with self.lock:
             self.endless = bool(on)
 
+    def set_fault(self, name: str, on: bool) -> None:
+        """Test-bench fault injection. The PLC is not told: it has to notice."""
+        if name not in FAULT_NAMES:
+            raise ValueError(f"unknown fault {name!r}")
+        with self.lock:
+            if name == "comms_loss":
+                self.comms_loss = bool(on)
+                if self.server is not None:
+                    self.server.paused = bool(on)
+            else:
+                self.plant.faults[name] = bool(on)
+
+    def ack(self, alarm_id: int | None = None) -> None:
+        with self.lock:
+            self.alarms.ack(alarm_id)
+
     def reload(self, n: int = 30, seed: int = 42) -> None:
         """Clear the belt and bins and queue a fresh batch (the PLC keeps its own counters)."""
         n = max(1, min(int(n), 500))
@@ -128,6 +184,7 @@ class Simulation:
                 c.clear()
             p.feed.extend(build_feed(n, int(seed)))
             p._since_spawn = 1e9
+            self.oee.reset()
 
     # ---- observation ---------------------------------------------------------------------------
     def lag_ms(self) -> float:
@@ -155,8 +212,7 @@ class Simulation:
                 "t": round(p.t, 3),
                 "wall": time.time(),
                 "plc": {"state": STATES[state] if 0 <= state < len(STATES) else f"?{state}", **p.plc_status,
-                        "master_connected": bool(self.server and self.server.active > 0
-                                         and time.monotonic() - self.server.last_request < 1.0),
+                        "master_connected": bool(self.server and self.link_ok), "ever_linked": self.ever_linked,
                         "scan_rate": round(self.scan_rate, 1), "phase": self.phase, "detail": self.phase_detail},
                 "belt": {"speed": round(p.speed, 4), "travel_mm": round(p.travel_mm, 1)},
                 "items": [{"id": i.id, "kind": i.kind, "x": round(i.pos - p.cfg.item_len / 2, 4)} for i in p.items],
@@ -170,5 +226,8 @@ class Simulation:
                          "spawned_by_kind": {k: sum(1 for _, kk in p.spawned if kk == k) for k in ("A", "B", "DEFECT")}},
                 "events": list(p.events)[-12:],
                 "io": io,
+                "faults": {**p.faults, "comms_loss": self.comms_loss},
+                "alarms": self.alarms.snapshot(),
+                "oee": self.oee.snapshot(p.bins),
                 "diag": {"lag_ms": self.lag_ms(), "ticks": self.ticks},
             }

@@ -38,6 +38,13 @@ def apply_command(sim: Simulation, msg: dict) -> str | None:
         sim.infeed(msg["on"])
     elif cmd == "endless" and isinstance(msg.get("on"), bool):
         sim.set_endless(msg["on"])
+    elif cmd == "fault" and isinstance(msg.get("on"), bool):
+        try:
+            sim.set_fault(str(msg.get("name")), msg["on"])
+        except ValueError as e:
+            return str(e)
+    elif cmd == "ack" and (msg.get("id") is None or isinstance(msg.get("id"), int)):
+        sim.ack(msg.get("id"))
     elif cmd == "reload":
         try:
             sim.reload(int(msg.get("n", 30)), int(msg.get("seed", 42)))
