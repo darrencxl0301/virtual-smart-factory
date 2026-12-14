@@ -308,9 +308,86 @@ def oee() -> None:
     save(fig, "chart-oee.png")
 
 
+# --------------------------------------------------------------------------------------------- P4: telemetry
+def p4_history() -> None:
+    """Belt speed and PLC scan rate as the historian stored them, with the detector's verdicts. Data: docs/p4-history.json."""
+    h, m = load("p4-history.json"), load("p4-evidence.json")["measurements"]
+    t0 = m["t_start"]
+    rel = lambda ts: ts - t0  # noqa: E731
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(10.5, 6.2), sharex=True, gridspec_kw={"height_ratios": [3, 2], "hspace": 0.12})
+    sp = [(rel(p["ts"]), p["avg"]) for p in h["belt_speed"]["points"] if rel(p["ts"]) > -2]
+    sc = [(rel(p["ts"]), p["avg"]) for p in h["scan_rate"]["points"] if rel(p["ts"]) > -2]
+    a1.plot(*zip(*sp), color=BLUE, lw=1.8)
+    a2.plot(*zip(*sc), color=BLUE, lw=1.4)
+    a1.axhline(m["baseline"]["belt_speed"], color=INK2, lw=1, ls=(0, (4, 3)))
+    a1.text(1, m["baseline"]["belt_speed"] + 0.012, f"learned baseline {m['baseline']['belt_speed']} m/s", fontsize=9.5, color=INK2)
+    a2.axhline(m["baseline"]["scan_rate"], color=INK2, lw=1, ls=(0, (4, 3)))
+    a2.text(1, m["baseline"]["scan_rate"] + 1.5, f"learned baseline {m['baseline']['scan_rate']:.1f} scans/s", fontsize=9.5, color=INK2)
+    on, off = rel(m["t_belt_slow_on"]), rel(m["t_belt_slow_off"])
+    a1.axvspan(on, off, color=ORANGE, alpha=0.10, lw=0)
+    a1.text((on + off) / 2, 0.335, "belt_slow injected\n(drive at 60 %, the PLC is not told)", ha="center", fontsize=10, color=ORANGE, fontweight="bold")
+    spans, open_ = [], None
+    for e in sorted((e for e in h["events"] if e["kind"] == "anomaly" and e["detail"]["detector"] == "belt_speed"), key=lambda e: e["ts"]):
+        if e["detail"]["state"] == "raised":
+            open_ = rel(e["ts"])
+        elif open_ is not None:
+            spans.append((open_, rel(e["ts"]))), None
+            open_ = None
+    for s0, s1 in spans:
+        a1.axvspan(s0, s1, ymin=0.0, ymax=0.06, color=RED, lw=0)
+        a1.annotate(f"detector: anomaly\n(raised {s0 - on:+.1f} s after injection)", xy=(s0, 0.015), xytext=(s0 - 40, 0.12), fontsize=9.5, color=RED,
+                    arrowprops={"arrowstyle": "->", "color": RED, "lw": 1})
+    for e in h["events"]:
+        if e["kind"] == "state" and e["key"] == "FAULT":
+            for a in (a1, a2):
+                a.axvline(rel(e["ts"]), color=YELLOW, lw=1.2)
+    fx = [rel(e["ts"]) for e in h["events"] if e["kind"] == "state" and e["key"] == "FAULT"]
+    if fx:
+        a1.text(min(fx) - 1, 0.66, "3 jam faults:\nrule 'repeated faults' fires", ha="right", fontsize=9.5, color=YELLOW, fontweight="bold")
+    a1.set_ylim(0, 0.72), a1.set_ylabel("belt speed (m/s)")
+    a2.set_ylim(0, max(v for _, v in sc) * 1.25), a2.set_ylabel("PLC scans / s"), a2.set_xlabel("seconds since START")
+    for a in (a1, a2):
+        a.yaxis.grid(True, color=GRID), a.set_axisbelow(True), a.tick_params(length=0)
+    title(a1, "What the historian saw: a worn drive the PLC cannot see",
+          "SQLite history of the P4 run on the real OpenPLC · baseline learned from the first %.0f s of healthy running" % m["learning_s"])
+    save(fig, "p4-history.png")
+
+
+def p4_architecture() -> None:
+    fig, ax = plt.subplots(figsize=(11.8, 5.2))
+    ax.set_xlim(0, 12), ax.set_ylim(0, 5.4), ax.axis("off")
+
+    def box(x, y, w, h, text, fc="#f7f9fc", ec=GRID, bold=False, size=10.5):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc=fc, ec=ec, lw=1.3))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size, fontweight="bold" if bold else "normal", color=INK, linespacing=1.35)
+
+    def arrow(x0, y0, x1, y1, label=None, col=INK2, ly=0.14):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=13, color=col, lw=1.5))
+        if label:
+            ax.text((x0 + x1) / 2, (y0 + y1) / 2 + ly, label, ha="center", fontsize=9, color=col, linespacing=1.2)
+
+    ax.text(0.2, 5.3, "P4 telemetry layer: it only observes; control stays in the PLC", fontsize=13.5, fontweight="bold", color=INK, va="top")
+    box(0.2, 1.9, 1.9, 1.2, "OpenPLC\n(ST program)", fc=BLUE_L, ec=BLUE, bold=True)
+    box(2.8, 1.9, 2.6, 1.2, "Plant + server\n(alarm board, OEE)", bold=True)
+    arrow(2.1, 2.5, 2.8, 2.5, "Modbus", BLUE)
+    box(6.3, 1.9, 2.0, 1.2, "Telemetry thread\n10 Hz, read-only\nobserver", fc="#fff6ea", ec=ORANGE, bold=True)
+    arrow(5.4, 2.5, 6.3, 2.5, "one locked\nsample", ORANGE, ly=0.1)
+    arrow(8.3, 3.05, 9.1, 4.2, col=ORANGE), arrow(8.3, 2.5, 9.1, 2.5, col=ORANGE), arrow(8.3, 1.95, 9.1, 0.8, col=ORANGE)
+    box(9.1, 3.75, 2.7, 0.95, "OPC UA server :4840\n49 nodes, read-only", size=10)
+    box(9.1, 2.03, 2.7, 0.95, "MQTT broker :1883\nstate, telemetry, events", size=10)
+    box(9.1, 0.3, 2.7, 0.95, "SQLite historian\nsamples + event log", size=10)
+    box(6.3, 0.2, 2.0, 1.0, "Anomaly detectors\nrobust z-score, rule", fc="#fdeeee", ec=RED, size=10)
+    arrow(7.3, 1.9, 7.3, 1.2, col=RED)
+    ax.add_patch(FancyArrowPatch((6.3, 0.7), (4.1, 1.9), arrowstyle="-|>", mutation_scale=13, color=RED, lw=1.5, connectionstyle="arc3,rad=-0.25"))
+    ax.text(3.3, 0.55, "verdicts go to the alarm board\n(the only thing fed back)", fontsize=9, color=RED, ha="center", linespacing=1.2)
+    box(2.8, 3.7, 2.6, 0.8, "HMI (browser)\nWebSocket + /api/history", size=10)
+    arrow(4.1, 3.1, 4.1, 3.7)
+    save(fig, "p4-architecture.png")
+
+
 # --------------------------------------------------------------------------------------------- scorecard
 def scorecard() -> None:
-    p0, p1, p2, p3 = (load(f"p{i}-evidence.json") for i in range(4))
+    p0, p1, p2, p3, p4 = (load(f"p{i}-evidence.json") for i in range(5))
     cnt = lambda d: (sum(1 for c in d["checks"] if c["pass"]), len(d["checks"]))  # noqa: E731
     e = load("estop-probe.json")["summary"]
     tiles = [("%d / %d" % cnt(p0), "P0 checks\nOpenPLC + Modbus loop", GREEN),
@@ -320,7 +397,7 @@ def scorecard() -> None:
              ("0 / 60", "mis-sorted at minimum pitch\n(was 19 / 60 before the fix)", GREEN),
              (str(e["trials"]), "E-stop trials on the real PLC\n%d silent losses" % e["silent_losses"], BLUE),
              ("%.1f ms" % p1["result"]["plant_max_step_lag_ms"], "worst plant-step lag\nover 100 items", BLUE),
-             ("%d" % p1["result"]["plc"]["scan_count"], "PLC scans in that run\n(20 ms task)", BLUE)]
+             ("%d / %d" % cnt(p4), "P4 checks\nOPC UA · MQTT · anomaly", GREEN)]
     fig, ax = plt.subplots(figsize=(12.5, 4.6))
     ax.set_xlim(0, 4), ax.set_ylim(0, 2), ax.axis("off")
     for i, (big, small, col) in enumerate(tiles):
@@ -360,5 +437,5 @@ def gallery() -> None:
 if __name__ == "__main__":
     IMG.mkdir(parents=True, exist_ok=True)
     diagrams()
-    for fn in (state_machine, line_geometry, pitch_clearance, pitch_confusion, latencies, estop, timing, oee, scorecard, gallery):
+    for fn in (state_machine, line_geometry, pitch_clearance, pitch_confusion, latencies, estop, timing, oee, p4_history, p4_architecture, scorecard, gallery):
         fn()

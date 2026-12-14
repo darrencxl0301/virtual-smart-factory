@@ -23,6 +23,9 @@ ALARM_DEFS = {
     "fault_comms": ("high", "FAULT: plant link lost (heartbeat stopped)"),
     "link_lost": ("high", "PLC link lost: no Modbus traffic, drive watchdog tripped"),
     "missed_divert": ("medium", "Diverter pulse cut by E-stop: an item may be in the wrong bin"),
+    "anomaly_speed": ("medium", "ANOMALY: belt speed far from its learned baseline (the PLC sees no fault)"),
+    "anomaly_scan": ("medium", "ANOMALY: PLC scan rate far from its learned baseline"),
+    "anomaly_faults": ("medium", "ANOMALY: repeated faults (3 or more in 5 minutes)"),
 }
 FAULT_KEYS = {1: "fault_jam", 2: "fault_stall", 3: "fault_comms"}
 

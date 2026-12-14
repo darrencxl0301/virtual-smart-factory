@@ -1,0 +1,229 @@
+{
+  "generated": "2026-12-14 07:16:19 UTC",
+  "environment": {
+    "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+    "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a",
+    "python": "3.13.18"
+  },
+  "measurements": {
+    "t_start": 1797232587.2169378,
+    "learning_s": 28.2,
+    "baseline": {
+      "belt_speed": 0.5,
+      "scan_rate": 49.9167
+    },
+    "oee_healthy": {
+      "availability": 1.0,
+      "performance": 0.7709,
+      "quality": 0.8333,
+      "oee": 0.6424
+    },
+    "t_belt_slow_on": 1797232642.0352082,
+    "belt_slow_detect_s": 5.3,
+    "oee_slow": {
+      "availability": 1.0,
+      "performance": 0.524,
+      "quality": 0.75,
+      "oee": 0.393
+    },
+    "screenshot": "docs/img/p4-hmi-anomaly.png",
+    "t_belt_slow_off": 1797232672.0444965,
+    "belt_slow_clear_s": 7.4,
+    "telemetry": {
+      "samples": 1027,
+      "tick_ms": 0.84,
+      "history_rows": 1021,
+      "dropped": 0,
+      "mqtt_published": 412,
+      "opcua_writes": 3859
+    }
+  },
+  "checks": [
+    {
+      "name": "telemetry thread is running with no sink errors",
+      "pass": true,
+      "detail": "samples=56 errors={}"
+    },
+    {
+      "name": "OPC UA exposes every tag of plc/tags.yaml by name",
+      "pass": true,
+      "detail": "24 tags"
+    },
+    {
+      "name": "every OPC UA tag value equals the PLC image the plant sees (idle line)",
+      "pass": true,
+      "detail": "24/24 equal (the two free-running counters within 100 counts)"
+    },
+    {
+      "name": "OPC UA State / FaultCode match the server",
+      "pass": true,
+      "detail": "{'State': 'IDLE', 'FaultCode': 0}"
+    },
+    {
+      "name": "OPC UA nodes are read-only: a client write is refused",
+      "pass": true,
+      "detail": "BadNotWritable (UserAccessLevel=1)"
+    },
+    {
+      "name": "MQTT: the retained state topic and the 'online' status topic are there",
+      "pass": true,
+      "detail": "state={'ts': 1797232585.3176317, 'state': 'IDLE', 'fault_code': 0}"
+    },
+    {
+      "name": "line is RUNNING at full speed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "baselines learned from the healthy line",
+      "pass": true,
+      "detail": "after 28.2 s: belt 0.5 m/s, scan 49.9167/s"
+    },
+    {
+      "name": "belt-speed baseline is the commanded 0.5 m/s",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no false alarm during 10 s of healthy running after learning",
+      "pass": true,
+      "detail": "states=[('belt_speed', 'normal', 0.0), ('scan_rate', 'normal', -0.0), ('repeated_faults', 'normal', None)]"
+    },
+    {
+      "name": "batch of 12 sorted correctly (ground truth)",
+      "pass": true,
+      "detail": "bins={'A': {'A': 6}, 'B': {'B': 4}, 'REJ': {'DEFECT': 2}}"
+    },
+    {
+      "name": "MQTT: exactly one item event per sorted item, all marked correct",
+      "pass": true,
+      "detail": "12 events"
+    },
+    {
+      "name": "MQTT item events carry distinct ids (no duplicates, no losses)",
+      "pass": true,
+      "detail": "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"
+    },
+    {
+      "name": "historian: the same 12 item events are in SQLite",
+      "pass": true,
+      "detail": "12 rows"
+    },
+    {
+      "name": "OPC UA production counters equal the bin counts",
+      "pass": true,
+      "detail": "{'BinA': 6, 'BinB': 4, 'Reject': 2, 'Total': 12, 'MisSorted': 0, 'OEE': 0.6424}"
+    },
+    {
+      "name": "OPC UA OEE equals the server's OEE",
+      "pass": true,
+      "detail": "opc=0.6424 server=0.6424"
+    },
+    {
+      "name": "MQTT production topic reports mis_sorted = 0 and the same OEE",
+      "pass": true,
+      "detail": "{'ts': 1797232639.8176148, 'bins': {'A': {'A': 6}, 'B': {'B': 4}, 'REJ': {'DEFECT': 2}}, 'mis_sorted': 0, 'oee': 0.6424, 'availability': 1.0, 'performance': 0.7709, 'quality': 0.8333}"
+    },
+    {
+      "name": "anomaly detector flags the slow belt",
+      "pass": true,
+      "detail": "after 5.3 s; window mean 0.3 m/s vs baseline 0.5 (z -20.0)"
+    },
+    {
+      "name": "the PLC itself stayed in RUN with no fault (it cannot see this failure)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "alarm board shows the anomaly alarm with medium severity",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "OPC UA Analytics nodes show the anomaly",
+      "pass": true,
+      "detail": "{'AnomalyActive': True, 'AnomalyCount': 1, 'BeltSpeedZ': -20.0}"
+    },
+    {
+      "name": "MQTT anomaly event published (QoS 1) with value, baseline and z",
+      "pass": true,
+      "detail": "[{'ts': 1797232647.3176405, 'key': 'anomaly_speed', 'detector': 'belt_speed', 'state': 'raised', 'label': 'Belt speed', 'value': 0.3, 'baseline': 0.5, 'z': -20.0, 'threshold': 6.0, 'unit': 'm/s'}]"
+    },
+    {
+      "name": "historian logged the same anomaly",
+      "pass": true,
+      "detail": "[{'id': 21, 'ts': 1797232647.3176405, 'kind': 'anomaly', 'key': 'anomaly_speed', 'detail': {'ts': 1797232647.3176405, 'detector': 'belt_speed', 'key': 'anomaly_speed', 'state': 'raised', 'label': 'Belt speed', 'value': 0.3, 'baseline': 0.5, 'z': -20.0, 'threshold': 6.0, 'unit': 'm/s'}}]"
+    },
+    {
+      "name": "batch of 8 under the slow belt is still sorted correctly",
+      "pass": true,
+      "detail": "bins={'A': {'A': 4}, 'B': {'B': 2}, 'REJ': {'DEFECT': 2}}"
+    },
+    {
+      "name": "what the slow belt does cost: OEE performance drops below the healthy batch",
+      "pass": true,
+      "detail": "P 0.7709 -> 0.524"
+    },
+    {
+      "name": "HMI telemetry card shows the active anomaly and the three sinks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no JavaScript errors in the browser console",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "anomaly clears after the belt is back to full speed",
+      "pass": true,
+      "detail": "after 7.4 s"
+    },
+    {
+      "name": "MQTT 'cleared' event published",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "three faults within 5 minutes raise the 'repeated faults' alarm",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "MQTT carries the rule event with the fault count",
+      "pass": true,
+      "detail": "[{'ts': 1797232683.2175777, 'key': 'anomaly_faults', 'detector': 'repeated_faults', 'state': 'raised', 'label': 'Repeated faults', 'value': 3, 'baseline': 0, 'z': None, 'threshold': 3, 'unit': 'in 300 s'}]"
+    },
+    {
+      "name": "historian logged all three FAULT transitions",
+      "pass": true,
+      "detail": "3 state events"
+    },
+    {
+      "name": "historian series shows the slow period (a plateau near 0.3 m/s inside a 0.5 m/s history)",
+      "pass": true,
+      "detail": "35 buckets, lowest running bucket min 0.300"
+    },
+    {
+      "name": "history API refuses an unknown signal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no sink errors and no dropped historian rows over the whole run",
+      "pass": true,
+      "detail": "{\"samples\": 1027, \"tick_ms\": 0.84, \"history_rows\": 1021, \"dropped\": 0, \"mqtt_published\": 412, \"opcua_writes\": 3859}"
+    },
+    {
+      "name": "telemetry thread stays cheap (tick under 20 ms)",
+      "pass": true,
+      "detail": "0.84 ms"
+    },
+    {
+      "name": "PLC reports no missed diverts through all of it",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "all_passed": true
+}

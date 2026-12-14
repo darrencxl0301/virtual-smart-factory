@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -45,6 +45,10 @@ def apply_command(sim: Simulation, msg: dict) -> str | None:
             return str(e)
     elif cmd == "ack" and (msg.get("id") is None or isinstance(msg.get("id"), int)):
         sim.ack(msg.get("id"))
+    elif cmd == "relearn":
+        if not sim.telemetry:
+            return "telemetry is not enabled"
+        sim.telemetry.reset_anomaly()
     elif cmd == "reload":
         try:
             sim.reload(int(msg.get("n", 30)), int(msg.get("seed", 42)))
@@ -63,7 +67,11 @@ def create_app(sim: Simulation | None = None, managed=None, serve_modbus: bool =
         sim.start()
         if managed:
             managed.start()
+        if sim.telemetry:
+            sim.telemetry.start()
         yield
+        if sim.telemetry:
+            sim.telemetry.stop()
         if managed:
             managed.stop()
         sim.stop()
@@ -80,6 +88,29 @@ def create_app(sim: Simulation | None = None, managed=None, serve_modbus: bool =
     @app.get("/api/state")
     def state():
         return sim.snapshot()
+
+    def _hist():
+        t = sim.telemetry
+        if not t or not t.hist:
+            raise HTTPException(503, "historian not enabled (start with --telemetry or --history-db)")
+        return t.hist
+
+    @app.get("/api/telemetry")
+    def telemetry():
+        if not sim.telemetry:
+            return {"enabled": False}
+        return sim.telemetry.status()
+
+    @app.get("/api/history")
+    def history(signal: str = "belt_speed", seconds: float = 120, points: int = 120):
+        try:
+            return _hist().history(signal, seconds, points)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/events")
+    def events(kind: str | None = None, limit: int = 50, since: float | None = None):
+        return {"events": _hist().events(kind, limit, since)}
 
     @app.get("/api/config")
     def config():

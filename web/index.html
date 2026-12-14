@@ -50,6 +50,7 @@
       <div class="row">
         <button id="f-pe_blocked" class="tog" data-fault="pe_blocked">Photo-eye stuck</button>
         <button id="f-belt_stall" class="tog" data-fault="belt_stall">Belt stall</button>
+        <button id="f-belt_slow" class="tog" data-fault="belt_slow" title="Worn drive: the belt runs at 60 % speed. The PLC sees no fault; the anomaly detector should.">Belt slow</button>
         <button id="f-comms_loss" class="tog" data-fault="comms_loss">Link loss</button>
       </div>
     </section>
@@ -84,6 +85,13 @@
         <tr><td>Quality</td><td id="o-q">-</td></tr>
         <tr class="big"><td>OEE</td><td id="o-oee">-</td></tr>
       </table>
+    </section>
+    <section class="card" id="tele" hidden>
+      <h2>Telemetry <small id="tele-sub"></small> <button id="btn-relearn" class="mini" title="Forget the learned baseline and learn it again from the next healthy run">Re-learn</button></h2>
+      <canvas id="tele-chart" width="300" height="86"></canvas>
+      <div class="legend"><span><i class="sw sp"></i>belt speed (m/s), last 2 min</span><span><i class="sw an"></i>anomaly</span></div>
+      <table class="kv" id="tele-det"></table>
+      <div id="tele-sinks" class="sinks"></div>
     </section>
     <section class="card grow">
       <h2>Alarms <button id="btn-ack" class="mini">Acknowledge all</button></h2>

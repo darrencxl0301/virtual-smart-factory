@@ -20,6 +20,8 @@ export class HMI {
     for (const b of document.querySelectorAll('[data-fault]')) {
       b.onclick = () => link.send({ cmd: 'fault', name: b.dataset.fault, on: !this.faults?.[b.dataset.fault] })
     }
+    $('btn-relearn').onclick = () => link.send({ cmd: 'relearn' })
+    this.chartAt = 0
     $('btn-ack').onclick = () => link.send({ cmd: 'ack' })
     $('btn-reload').onclick = () => link.send({ cmd: 'reload', n: +$('in-n').value || 30, seed: +$('in-seed').value || 42 })
   }
@@ -30,7 +32,7 @@ export class HMI {
     const b = $('b-ws')
     b.textContent = on ? 'server connected' : 'server offline'
     b.className = 'badge ' + (on ? 'ok' : 'off')
-    for (const id of ['btn-start', 'btn-stop', 'btn-reset', 'btn-estop', 'btn-infeed', 'btn-reload', 'btn-ack', 'f-pe_blocked', 'f-belt_stall', 'f-comms_loss']) $(id).disabled = !on
+    for (const id of ['btn-start', 'btn-stop', 'btn-reset', 'btn-estop', 'btn-infeed', 'btn-reload', 'btn-ack', 'f-pe_blocked', 'f-belt_stall', 'f-belt_slow', 'f-comms_loss', 'btn-relearn']) $(id).disabled = !on
     if (!on && wasOn) this.log('connection to the server lost, retrying')
   }
 
@@ -141,6 +143,8 @@ export class HMI {
       }
     }
 
+    this.renderTelemetry(s)
+
     // tags
     if (this.tagRows) for (const [name, row] of Object.entries(this.tagRows)) {
       const v = s.io[name]
@@ -158,5 +162,51 @@ export class HMI {
       this.log(`item #${e.id} (${e.kind === 'DEFECT' ? 'defect' : 'type ' + e.kind}) -> ${e.bin === 'REJ' ? 'reject' : 'bin ' + e.bin}${good ? '' : ' <b class="bad">MIS-SORTED</b>'}`)
     }
     this.seenSeq = Math.max(this.seenSeq, maxSeq)
+  }
+
+  renderTelemetry(s) {
+    const t = s.telemetry
+    $('tele').hidden = !t
+    if (!t) return
+    const det = t.anomaly.detectors
+    const rows = det.map((d) => {
+      const val = d.kind === 'rule' ? `${d.value} ${d.unit}` : d.state === 'learning' ? `learning ${d.learned}/${d.need}` : `${d.value ?? '-'} vs ${d.baseline} (z ${d.z ?? '-'})`
+      return `<tr><td>${d.label}</td><td class="dim">${val}</td><td><span class="pill ${d.state}">${d.state}</span></td></tr>`
+    })
+    const sig = rows.join('')
+    if (sig !== this.teleSig) { this.teleSig = sig; $('tele-det').innerHTML = sig }
+    const bits = []
+    if (t.opcua) bits.push(`OPC UA <b>${t.opcua.url}</b> (${t.opcua.nodes} nodes, read-only)`)
+    if (t.mqtt) bits.push(`MQTT <b>${t.mqtt.url}</b> ${t.mqtt.connected ? 'up' : 'down'}, ${t.mqtt.published} msgs`)
+    if (t.history) bits.push(`history <b>${t.history.path}</b>, ${t.history.rows} samples${t.history.dropped ? `, <span class="bad">${t.history.dropped} dropped</span>` : ''}`)
+    const err = Object.keys(t.errors).length ? ` <span class="bad">sink errors: ${JSON.stringify(t.errors)}</span>` : ''
+    $('tele-sinks').innerHTML = bits.join('<br>') + err
+    $('tele-sub').textContent = `${t.samples} samples`
+    const now = performance.now()
+    if (t.history && now - this.chartAt > 2000) { this.chartAt = now; this.drawChart() }
+  }
+
+  async drawChart() {
+    let h, ev
+    try {
+      [h, ev] = await Promise.all([fetch('/api/history?signal=belt_speed&seconds=120&points=120').then((r) => r.json()),
+        fetch('/api/events?kind=anomaly&limit=50').then((r) => r.json())])
+    } catch { return }
+    const c = $('tele-chart'), g = c.getContext('2d'), W = c.width, H = c.height, pad = 4
+    g.clearRect(0, 0, W, H)
+    const x = (ts) => pad + ((ts - h.from) / (h.to - h.from)) * (W - 2 * pad)
+    const ymax = 0.65, y = (v) => H - pad - (v / ymax) * (H - 2 * pad)
+    // anomaly spans: raised -> cleared (or now)
+    const evs = ev.events.filter((e) => e.detail.detector === 'belt_speed').sort((a, b) => a.ts - b.ts)
+    g.fillStyle = 'rgba(245,158,11,.22)'
+    let open = null
+    for (const e of evs) {
+      if (e.detail.state === 'raised') open = e.ts
+      else if (open !== null) { g.fillRect(x(Math.max(open, h.from)), 0, Math.max(1, x(e.ts) - x(Math.max(open, h.from))), H); open = null }
+    }
+    if (open !== null) g.fillRect(x(Math.max(open, h.from)), 0, W - x(Math.max(open, h.from)), H)
+    g.strokeStyle = '#22d3ee'; g.lineWidth = 1.5; g.beginPath()
+    h.points.forEach((p, i) => { const px = x(p.ts), py = y(p.avg ?? 0); i ? g.lineTo(px, py) : g.moveTo(px, py) })
+    g.stroke()
   }
 }
