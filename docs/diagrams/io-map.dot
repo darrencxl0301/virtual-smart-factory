@@ -1,0 +1,33 @@
+digraph io {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.5, ranksep=2.6, pad=0.3, bgcolor="white"];
+  node  [shape=plain, fontname="DejaVu Sans", fontsize=11];
+  edge  [fontname="DejaVu Sans", fontsize=11, color="#666666", fontcolor="#333333", penwidth=1.6, arrowsize=0.9];
+
+  plant [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#257de0" BGCOLOR="#f4f8fe">
+   <TR><TD COLSPAN="2" BGCOLOR="#257de0"><FONT COLOR="white"><B>Plant  (Modbus slave, unit 1, :5021)</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>sensors / panel → PLC</B></TD><TD></TD></TR>
+   <TR><TD ALIGN="LEFT">start_pb · stop_nc · estop_nc · reset_pb</TD><TD ALIGN="LEFT">discrete inputs 0-3</TD></TR>
+   <TR><TD ALIGN="LEFT">pe_entry · type_b · type_defect</TD><TD ALIGN="LEFT">discrete inputs 4-6</TD></TR>
+   <TR><TD ALIGN="LEFT">encoder (mm, wraps 65536)</TD><TD ALIGN="LEFT">input reg 0</TD></TR>
+   <TR><TD ALIGN="LEFT">heartbeat (tick counter)</TD><TD ALIGN="LEFT">input reg 1</TD></TR>
+   <TR><TD ALIGN="LEFT">arm_b_ext · arm_rej_ext (limit switches)</TD><TD ALIGN="LEFT">input regs 2-3</TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PLC → actuators / status</B></TD><TD></TD></TR>
+   <TR><TD ALIGN="LEFT">conv_run · lamp_run · lamp_fault · lamp_estop</TD><TD ALIGN="LEFT">coils 0-3</TD></TR>
+   <TR><TD ALIGN="LEFT">divert_b · divert_rej</TD><TD ALIGN="LEFT">coils 4-5</TD></TR>
+   <TR><TD ALIGN="LEFT">state_word · scan_count · total_in</TD><TD ALIGN="LEFT">holding regs 0-2</TD></TR>
+   <TR><TD ALIGN="LEFT">cmd_b · cmd_rej · missed_divert · fault_code</TD><TD ALIGN="LEFT">holding regs 3-6</TD></TR>
+  </TABLE>>];
+
+  plc [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#f47230" BGCOLOR="#fff6f1">
+   <TR><TD BGCOLOR="#f47230"><FONT COLOR="white"><B>OpenPLC  (Modbus master)</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT">FC2  read 7 bits   → %IX100.0 … .6</TD></TR>
+   <TR><TD ALIGN="LEFT">FC4  read 4 regs   → %IW100 … 103</TD></TR>
+   <TR><TD ALIGN="LEFT">FC15 write 6 coils ← %QX100.0 … .5</TD></TR>
+   <TR><TD ALIGN="LEFT">FC16 write 7 regs  ← %QW100 … 106</TD></TR>
+   <TR><TD ALIGN="LEFT"><I>every 20 ms, 4 requests per cycle</I></TD></TR>
+  </TABLE>>];
+
+  plant -> plc [dir=both, label="  Modbus TCP  "];
+}

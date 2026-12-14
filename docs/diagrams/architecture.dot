@@ -1,0 +1,36 @@
+digraph arch {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=13, nodesep=0.5, ranksep=0.6, pad=0.3, bgcolor="white", compound=true];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, margin="0.18,0.10", color="#9aa4b2", fillcolor="#f5f7fa", fontcolor="#191919", penwidth=1.2];
+  edge  [fontname="DejaVu Sans", fontsize=10.5, color="#666666", fontcolor="#444444", penwidth=1.3, arrowsize=0.8];
+
+  subgraph cluster_web { label="Browser (web/)"; style="rounded,dashed"; color="#257de0"; fontcolor="#1757ac";
+    ui [label="Three.js 3D view  +  HMI panel\nstart / stop / reset / E-stop · fault injection\nalarm list · OEE · I/O tags", fillcolor="#e6f0fc", color="#257de0"]; }
+
+  subgraph cluster_srv { label="FastAPI server (server/)"; style="rounded,dashed"; color="#7a8494"; fontcolor="#444444";
+    app [label="FastAPI app\nWebSocket /ws  (30 Hz state push, JSON commands)\nREST /api/state · /api/config · /api/health"];
+    sim [label="Simulation host\n10 ms wall-clock loop · drive watchdog (1 s)\nbutton pulses · fault injection"];
+    ops [label="Alarm board  +  OEE\n(supervision only, never controls)"];
+    mgd [label="Managed runtime\nbuild → start → upload → run the PLC"];
+  }
+
+  subgraph cluster_plant { label="Plant side (Python)"; style="rounded,dashed"; color="#7a8494"; fontcolor="#444444";
+    plant [label="Plant model  (plant/)\nbelt · items · photo-eye · encoder · diverter arms\npure physics, no networking"];
+    link  [label="PlcLink  (bridge/)\ndriven by plc/tags.yaml"];
+    tbl   [label="Register table\ncoils · discrete inputs · holding · input regs"];
+    slave [label="Modbus TCP slave  :5021\nhand-written asyncio, FC 1-6, 15, 16"];
+  }
+
+  subgraph cluster_plc { label="OpenPLC Runtime v4.4.1"; style="rounded,dashed"; color="#f47230"; fontcolor="#b3430e";
+    master [label="Modbus master plugin\npolls / writes every 20 ms", fillcolor="#fdeee6", color="#f47230"];
+    prog   [label="sorting_line.st  (IEC 61131-3 Structured Text)\n20 ms task · STruC++ → C++ → native", fillcolor="#fdeee6", color="#f47230"];
+  }
+
+  ui -> app [dir=both, label=" WebSocket / HTTP "];
+  app -> sim; sim -> ops [style=dashed]; mgd -> master [style=dashed, label=" REST: upload + start ", lhead=cluster_plc];
+  sim -> plant [xlabel="step 10 ms"];
+  plant -> link [dir=both];
+  link -> tbl [dir=both];
+  tbl -> slave [dir=both];
+  slave -> master [dir=both, label=" Modbus TCP ", color="#f47230", fontcolor="#b3430e", penwidth=2];
+  master -> prog [dir=both, label=" %IX %IW / %QX %QW "];
+}
