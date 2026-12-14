@@ -23,7 +23,7 @@ BUTTONS = {"start": "start_pb", "reset": "reset_pb", "stop": "stop_nc"}   # stop
 ENDLESS_REFILL = 20
 WATCHDOG_S = 1.0                # drive / valve watchdog: no Modbus master traffic for this long drops the outputs
 STARTUP_PHASES = ("building", "starting-runtime", "compiling", "starting-plc")
-FAULT_NAMES = ("pe_blocked", "belt_stall", "comms_loss")
+FAULT_NAMES = ("pe_blocked", "belt_stall", "belt_slow", "comms_loss")
 
 
 class Simulation:
@@ -48,6 +48,8 @@ class Simulation:
         self.link_ok = False
         self.ever_linked = False
         self.alarms = AlarmBoard()
+        self.telemetry = None                          # server.telemetry.Telemetry, when enabled
+        self.anomaly_keys: frozenset = frozenset()     # set by the telemetry thread, shown on the alarm board
         self.oee = Oee(self.plant.cfg.spawn_interval)
         self.phase = "no-plc"                          # shown in the HMI: what the PLC side is doing
         self.phase_detail = ""
@@ -126,6 +128,7 @@ class Simulation:
             active.add(FAULT_KEYS[p.plc_status["fault_code"]])
         if self.server is not None and self.ever_linked and not self.link_ok:
             active.add("link_lost")
+        active |= self.anomaly_keys
         self.alarms.evaluate(active, p.plc_status["missed_divert"])
 
     # ---- operator commands ---------------------------------------------------------------------
@@ -199,14 +202,34 @@ class Simulation:
                 "div_rej_x": c.div_rej_x, "div_window": c.div_window, "kinds": ["A", "B", "DEFECT"],
                 "tags": [{"name": t.name, "iec": t.iec, "area": t.area, "dir": t.direction} for t in self.tags.tags]}
 
+    def _io_image(self) -> dict:
+        p = self.plant
+        out = p.io_out()
+        io = {t.name: (out[t.name] if t.direction == "plant_to_plc" else (p.cmd[t.name] if t.name in p.cmd
+                                                                         else p.plc_status[t.name]))
+              for t in self.tags.tags}
+        return {k: (int(v) if isinstance(v, bool) else v) for k, v in io.items()}
+
+    def telemetry_sample(self, since_seq: int = 0) -> dict:
+        """One consistent read for the telemetry thread (short lock hold, no side effects on the plant)."""
+        with self.lock:
+            p = self.plant
+            live = self.server is None or self.link_ok
+            return {
+                "ts": time.time(), "t": round(p.t, 3), "state": self._plc_state() if live else "UNKNOWN", "fault_code": p.plc_status["fault_code"],
+                "conv_run": bool(p.cmd["conv_run"]), "belt_speed": p.speed, "encoder": p.encoder, "scan_rate": round(self.scan_rate, 1),
+                "lag_ms": self.lag_ms(), "on_belt": len(p.items), "total_in": p.plc_status["total_in"],
+                "missed": p.plc_status["missed_divert"], "link_ok": live,
+                "phase": self.phase, "io": self._io_image(), "bins": {b: dict(c) for b, c in p.bins.items()},
+                "oee": self.oee.snapshot(p.bins), "faults": {**p.faults, "comms_loss": self.comms_loss},
+                "alarms": [{k: a[k] for k in ("id", "key", "severity", "text", "cleared", "acked")} for a in self.alarms.live.values()],
+                "events": [dict(e) for e in p.events if e["seq"] > since_seq],
+            }
+
     def snapshot(self) -> dict:
         with self.lock:
             p = self.plant
-            out = p.io_out()
-            io = {t.name: (out[t.name] if t.direction == "plant_to_plc" else (p.cmd[t.name] if t.name in p.cmd
-                                                                             else p.plc_status[t.name]))
-                  for t in self.tags.tags}
-            io = {k: (int(v) if isinstance(v, bool) else v) for k, v in io.items()}
+            io = self._io_image()
             state = p.plc_status["state_word"]
             return {
                 "t": round(p.t, 3),
@@ -230,4 +253,5 @@ class Simulation:
                 "alarms": self.alarms.snapshot(),
                 "oee": self.oee.snapshot(p.bins),
                 "diag": {"lag_ms": self.lag_ms(), "ticks": self.ticks},
+                **({"telemetry": self.telemetry.status()} if self.telemetry else {}),
             }

@@ -70,6 +70,7 @@ Four layers, each with one job:
 | Server | **FastAPI**, **uvicorn**, WebSocket | Small, typed, first-class WebSocket support |
 | 3D view | **Three.js** (r170) | Browser 3D without plugins |
 | Front-end build | **Vite** | Fast dev server and a static production build |
+| Telemetry (P4) | **asyncua** (OPC UA), **paho-mqtt** with an embedded **amqtt** broker, **SQLite** (WAL) | Standard industrial and IoT interfaces; all pure Python and installable with pip, so the demo needs no external broker or database |
 | Tests | **pytest**, **Playwright** with headless Chrome | Unit tests for logic; real-browser tests drive the HMI end to end |
 | Build glue | Python + Node scripts | `tools/build_bundle.py` produces the OpenPLC upload bundle |
 | Figures | matplotlib, Graphviz, Pillow | Generated from the evidence JSON, reproducible |
@@ -201,11 +202,11 @@ Source: [`plant/model.py`](../plant/model.py), 179 lines, pure Python with no ne
 - **Real-time loop.** Steps physics at 10 ms against the wall clock. If the host stalls for more than 0.5 s it re-anchors instead of replaying the stall as a burst of physics (a bug found during P1). Worst scheduling lag is measured and exposed.
 - **Buttons are field devices.** START, STOP, RESET and E-STOP in the HMI write the plant's *input* side (a push-button wired to a PLC input). Momentary buttons are held for 200 ms, which is ten PLC scans. The PLC decides what happens.
 - **Drive watchdog.** If no Modbus master has spoken for 1 s, the plant itself de-energises the belt and diverters. So a dead PLC link stops the belt without any PLC command, as a real drive's comms-loss timeout would.
-- **Fault injection.** `pe_blocked`, `belt_stall`, `comms_loss` from the HMI.
+- **Fault injection.** `pe_blocked`, `belt_stall`, `belt_slow` (a worn drive at 60 % speed that the PLC cannot detect, added in P4), `comms_loss` from the HMI.
 
 ### 8.2 WebSocket and REST (`server/app.py`)
 
-`WS /ws` sends one `config` message, then a `state` snapshot at 30 Hz, and accepts JSON commands (`press`, `estop`, `infeed`, `endless`, `fault`, `ack`, `reload`). Commands are validated and bad ones get an `error` message back. `GET /api/state`, `/api/config`, `/api/health` are also available. A WebSocket whose `Origin` is neither the server itself nor the Vite dev server is refused (close code 1008), so a web page on another site cannot drive the line.
+`WS /ws` sends one `config` message, then a `state` snapshot at 30 Hz, and accepts JSON commands (`press`, `estop`, `infeed`, `endless`, `fault`, `ack`, `reload`, and `relearn` for the anomaly baseline). Commands are validated and bad ones get an `error` message back. `GET /api/state`, `/api/config`, `/api/health` are also available, and with telemetry on `/api/telemetry`, `/api/history` and `/api/events`. A WebSocket whose `Origin` is neither the server itself nor the Vite dev server is refused (close code 1008), so a web page on another site cannot drive the line.
 
 ### 8.3 Alarm board (`server/ops.py`)
 
@@ -217,6 +218,7 @@ A condition raises an alarm. The alarm stays listed until the condition is gone 
 | Photo-eye blocked (jam), belt stalled, plant link lost | high | PLC fault code 1, 2, 3 |
 | PLC link lost: no Modbus traffic, drive watchdog tripped | high | server side |
 | Diverter pulse cut by E-stop (with a count) | medium | increase of `missed_divert`, with 16-bit wrap handled |
+| Anomaly: belt speed, PLC scan rate, repeated faults | medium | the telemetry layer's detectors (section 8.6) |
 
 Alarms are ignored during PLC start-up phases, because the runtime briefly runs the previously cached program while the new one is being uploaded.
 
@@ -238,6 +240,21 @@ Correctly rejected defects are not good parts, and neither are mis-sorted items.
 ### 8.5 Managed runtime (`server/managed.py`)
 
 With `--runtime-dir` and `--strucpp-dir` the server does the whole PLC start-up itself and reports each phase to the HMI: build the ST into a bundle, start the OpenPLC runtime, log in, upload and compile, start the PLC. A failure is surfaced in the HMI header rather than dying silently.
+
+### 8.6 Telemetry layer (P4)
+
+![P4 architecture](img/p4-architecture.png)
+
+An optional, read-only observer ([`server/telemetry/`](../server/telemetry), details in [P4.md](P4.md)). One thread samples the simulation at 10 Hz (a short lock hold) and fans the sample out to four consumers:
+
+- **OPC UA** (asyncua): 49 nodes, 24 of them generated from `plc/tags.yaml`, plus status, production, alarms and analytics. All nodes are read-only for clients; control stays in the PLC.
+- **MQTT** (paho, optionally a local amqtt broker): retained state and production, 2 Hz telemetry, QoS 1 events for sorted items, alarms and anomalies, Last Will on the status topic.
+- **SQLite historian**: one writer thread, batched inserts, WAL, a bounded queue that drops and counts instead of blocking the plant, retention pruning, down-sampled history and event queries over REST.
+- **Anomaly detection**: a robust z-score (median and MAD, learned once from healthy running then frozen, 3 consecutive windows to raise) on belt speed and PLC scan rate, plus a rule for three faults in five minutes. Verdicts go to the alarm board, the historian, MQTT, OPC UA and the HMI.
+
+The reason for the detector is a gap in the PLC's own supervision. The PLC trips on hard limits; a drive that is merely slow keeps it happy. The new `belt_slow` fault shows it: the PLC stays in RUN with no fault, sorting stays correct (tracking is by encoder travel), and OEE performance quietly drops, which only the detector reports.
+
+![History of the P4 verification run](img/p4-history.png)
 
 ---
 
@@ -271,11 +288,12 @@ Tests are layered from cheap to expensive. Each layer produces something a reade
 
 | Layer | What | Where | Result |
 |---|---|---|---|
-| Unit tests | plant physics (8), tag map and ST consistency (6), server layer (11), alarms and OEE (11), timing guard (2) | `tests/` | **38 passed** |
+| Unit tests | plant physics (8), tag map and ST consistency (6), server layer (11), alarms and OEE (11), timing guard (2), telemetry (19) | `tests/` | **57 passed** |
 | P0 | OpenPLC and Modbus loop on the real runtime: boot, START/STOP, jam timer, latched fault, E-stop priority, restart persistence | `tools/p0_verify.py` | **13 / 13** |
 | P1 | 100 items sorted in real time on the real PLC; stop and resume with items on the belt | `tools/p1_verify.py` | **12 / 12** |
 | P2 | Real PLC + server + headless Chrome, everything by clicking | `tools/p2_verify.py` | **28 / 28** |
 | P3 | Same, plus fault injection, alarms, OEE | `tools/p3_verify.py` | **21 / 21** |
+| P4 | Real PLC + real OPC UA and MQTT clients: address space against the PLC image, read-only writes refused, item events and counters against ground truth, slow-belt and repeated-fault detection | `tools/p4_verify.py` | **37 / 37** |
 | Probes | minimum-pitch stress (60 items) and an E-stop sweep (22 trials) | `tools/pitch_probe.py`, `tools/estop_probe.py` | see section 12 |
 
 Every verifier writes machine-readable evidence (`docs/*-evidence.json`) containing the pinned runtime and compiler commits, the bundle MD5, and each check with its detail. Nothing in the README is a typed-in claim.
@@ -332,7 +350,11 @@ The honest conclusion is **detection, not rescue**. After an E-stop the belt coa
 
 Measured from the click in a headless browser, so they include the click and 50 ms API polling. The PLC timers (orange diamonds) are the floor for the first two. Link loss is stopped by the plant's drive watchdog without any PLC command; when the link returns, the PLC itself notices (heartbeat) and goes to FAULT 3, and the line cannot restart until RESET.
 
-### 12.4 Smaller findings
+### 12.4 A failure the PLC cannot see
+
+With `belt_slow` injected the PLC stays in RUN with no fault code, because it has no speed measurement to compare against (only an encoder it uses for tracking, which still moves). The statistical detector flagged it 5.3 s after injection (z = -20) and cleared 7.4 s after the repair. Sorting stayed correct for a batch of 8 under the slow belt, because the PLC tracks by encoder travel; the cost showed up as OEE performance (cumulative 0.77 to 0.52). Evidence: [p4-evidence.json](p4-evidence.json). The detectors were validated on simulated data only (section 14).
+
+### 12.5 Smaller findings
 
 - **Boot alarm noise.** `link_lost` and duplicate `estop` alarms appeared at start-up because the runtime auto-runs the cached program while the new one uploads. Fixed by ignoring alarms and resetting the board during the start-up phases.
 - **A clock burst.** A closed-loop run once failed because the plant clock was not re-anchored after runtime start-up, so about 8 s of physics were replayed in a burst. The host now re-anchors after any gap over 0.5 s.
@@ -367,7 +389,8 @@ Measured from the click in a headless browser, so they include the click and 50 
 - **Alarms** are in memory only, with two severities and no shelving or escalation. **OEE** uses a self-defined rated rate and simulation time.
 - **Ideal sensors and instant pushes**; no noise, slip or mis-reads.
 - **Environment.** Non-real-time VM, software GL, Chrome only, Linux only. Windows and Docker are untested.
-- **Security.** The server binds to loopback and checks WebSocket origins, but there is no authentication; it is a local demo, not a deployable HMI.
+- **Security.** The server binds to loopback and checks WebSocket origins, but there is no authentication; it is a local demo, not a deployable HMI. The OPC UA endpoint has no security policy and the embedded MQTT broker is anonymous without TLS, both on loopback.
+- **Anomaly detection (P4) is validated on simulated data only.** The thresholds are not tuned to a real machine, the baseline is learned once and frozen (no drift tracking), and the scan-rate detector is covered by synthetic tests only because the real PLC's rate never moved. The historian is a single SQLite file, not a time-series database.
 
 ---
 
@@ -376,16 +399,17 @@ Measured from the click in a headless browser, so they include the click and 50 
 Linux, Node 22, Python 3.11+. Versions are pinned in [P0.md](P0.md).
 
 ```bash
-pip install -r requirements.txt -r requirements-dev.txt && python3 -m pytest -q          # 38 unit tests, no PLC needed
+pip install -r requirements.txt -r requirements-dev.txt && python3 -m pytest -q          # 57 unit tests, no PLC needed
 git clone https://github.com/Autonomy-Logic/openplc-runtime && git -C openplc-runtime checkout fe0ccceb95406c3ad35ad9aa6490966b8cd09be7
 (cd openplc-runtime && sudo ./install.sh --native deps venvs compile)
 git clone https://github.com/Autonomy-Logic/STruCpp && git -C STruCpp checkout 5bc4bc3ff6e1fae24abfcec039225a9782b1412a
 (cd STruCpp && npm ci && npm run build)
 (cd web && npm ci && npm run build)
 python3 -m server --runtime-dir ./openplc-runtime --strucpp-dir ./STruCpp                 # then open http://127.0.0.1:8000
+#   add --telemetry for OPC UA :4840, an embedded MQTT broker :1883 and the SQLite historian (P4)
 ```
 
-In the HMI: RESET, START, switch the infeed on. Then try the fault-injection buttons. The verifiers (`tools/p0_verify.py` ... `p3_verify.py`, `pitch_probe.py`, `estop_probe.py`) take the same `--runtime-dir` and `--strucpp-dir` arguments; `python3 tools/record_demo.py ...` re-records the demo GIF and `python3 tools/make_figures.py` regenerates every figure in this report.
+In the HMI: RESET, START, switch the infeed on. Then try the fault-injection buttons. The verifiers (`tools/p0_verify.py` ... `p4_verify.py`, `pitch_probe.py`, `estop_probe.py`) take the same `--runtime-dir` and `--strucpp-dir` arguments; `python3 tools/record_demo.py ...` re-records the demo GIF and `python3 tools/make_figures.py` regenerates every figure in this report.
 
 ---
 
@@ -401,6 +425,8 @@ In the HMI: RESET, START, switch the infeed on. Then try the fault-injection but
 | Full-stack engineering (FastAPI, WebSocket, Three.js, Vite) | [`server/`](../server), [`web/`](../web), sections 8 and 9 |
 | Test engineering: unit, closed-loop, browser-driven, stress probes, evidence files | section 11 |
 | Debugging with data: an intermittent timing bug isolated, measured (19/60 to 0/60), fixed and guarded | section 12.1 |
+| Industrial data interfaces: OPC UA information model, MQTT topic design with retained state and Last Will, a time-series historian | section 8.6, [P4.md](P4.md) |
+| Simple, explainable anomaly detection that finds a failure the PLC cannot see | sections 8.6 and 12.4 |
 | Honest engineering: limits written down, detection not oversold | sections 12.2 and 14 |
 
-**Roadmap (P4, planned, not built):** SCADA / MES / analytics extensions on top of the same plant and PLC (historian, OPC UA, production analytics).
+**Roadmap:** an exit sensor to catch a blind entry sensor, drift-tracking baselines, and security for the OPC UA and MQTT endpoints.

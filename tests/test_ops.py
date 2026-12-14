@@ -139,7 +139,7 @@ def test_set_fault_validates_and_reports(sim):
     sim.set_fault("pe_blocked", True)
     sim.set_fault("comms_loss", True)
     f = sim.snapshot()["faults"]
-    assert f == {"pe_blocked": True, "belt_stall": False, "comms_loss": True}
+    assert f == {"pe_blocked": True, "belt_stall": False, "belt_slow": False, "comms_loss": True}
     with pytest.raises(ValueError):
         sim.set_fault("gremlins", True)
 

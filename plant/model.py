@@ -22,6 +22,7 @@ ENCODER_WRAP = 65536
 class PlantConfig:
     belt_length: float = 2.5
     belt_speed: float = 0.5        # m/s at full speed
+    slow_factor: float = 0.6       # belt_slow fault: a worn drive delivers this fraction of the commanded speed
     belt_accel: float = 2.0        # m/s^2
     item_len: float = 0.10
     pe_x: float = 0.30
@@ -73,7 +74,7 @@ class PlantModel:
         self.plc_status: dict[str, int] = {"state_word": 0, "scan_count": 0, "total_in": 0, "cmd_b": 0, "cmd_rej": 0,
                                            "missed_divert": 0, "fault_code": 0}
         # injected field faults (test bench); physics honours them, the PLC has to cope
-        self.faults: dict[str, bool] = {"pe_blocked": False, "belt_stall": False}
+        self.faults: dict[str, bool] = {"pe_blocked": False, "belt_stall": False, "belt_slow": False}
         self.heartbeat = 0
         self.arm_b = 0.0
         self.arm_rej = 0.0
@@ -100,7 +101,7 @@ class PlantModel:
         self.items.remove(it)
         self._event_seq += 1
         self.events.append({"seq": self._event_seq, "id": it.id, "kind": it.kind, "bin": bin_name,
-                            "x": round(self._centre(it), 4)})
+                            "x": round(self._centre(it), 4), "t": round(self.t, 3)})
 
     # ---- I/O images ------------------------------------------------------------------------------
     def io_out(self) -> dict[str, int | bool]:
@@ -131,7 +132,7 @@ class PlantModel:
         self.t += dt
         self.heartbeat = (self.heartbeat + 1) % ENCODER_WRAP
         # belt drive: first-order acceleration limit; a jammed motor does not move whatever the PLC commands
-        target = c.belt_speed if self.cmd["conv_run"] else 0.0
+        target = (c.belt_speed * (c.slow_factor if self.faults["belt_slow"] else 1.0)) if self.cmd["conv_run"] else 0.0
         dv = c.belt_accel * dt
         self.speed += max(-dv, min(dv, target - self.speed))
         if self.faults["belt_stall"]:

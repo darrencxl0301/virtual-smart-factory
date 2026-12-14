@@ -27,3 +27,9 @@ build/
 Thumbs.db
 .idea/
 .vscode/
+
+# Historian databases (P4)
+data/
+*.db
+*.db-wal
+*.db-shm
