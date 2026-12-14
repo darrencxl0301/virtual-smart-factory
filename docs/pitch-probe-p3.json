@@ -1,0 +1,35 @@
+{
+  "program": "sorting_line.st",
+  "items": 60,
+  "seed": 3,
+  "pitch_m": 0.25,
+  "truth": {
+    "A": 30,
+    "B": 18,
+    "DEFECT": 12
+  },
+  "bins": {
+    "A": {
+      "A": 30
+    },
+    "B": {
+      "B": 18
+    },
+    "REJ": {
+      "DEFECT": 12
+    }
+  },
+  "mis_sorted": 0,
+  "correct": true,
+  "plc": {
+    "total_in": 60,
+    "cmd_b": 18,
+    "cmd_rej": 12
+  },
+  "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+  "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a",
+  "sha_st_pulses": [
+    "pulse_b(IN := trig_b, PT := T#150ms);",
+    "pulse_rej(IN := trig_rej, PT := T#150ms);"
+  ]
+}

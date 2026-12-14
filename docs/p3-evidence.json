@@ -1,0 +1,154 @@
+{
+  "generated": "2026-12-14 03:42:09 UTC",
+  "environment": {
+    "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+    "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a",
+    "python": "3.13.18",
+    "browser": "158.0.8127.107"
+  },
+  "oee": {
+    "availability": 1.0,
+    "performance": 0.7976,
+    "quality": 0.7778,
+    "oee": 0.6204,
+    "good": 14,
+    "total": 18,
+    "run_s": 20.3,
+    "planned_s": 20.3,
+    "rated_cycle_s": 0.9
+  },
+  "batch": {
+    "items": 18,
+    "truth": {
+      "A": 9,
+      "B": 5,
+      "DEFECT": 4
+    },
+    "bins": {
+      "A": {
+        "A": 9
+      },
+      "B": {
+        "B": 5
+      },
+      "REJ": {
+        "DEFECT": 4
+      }
+    }
+  },
+  "detection_latencies_s": {
+    "pe_blocked_to_fault_s": 1.11,
+    "belt_stall_to_fault_s": 1.98,
+    "link_loss_to_belt_stopped_s": 0.54,
+    "link_back_to_fault3_s": 0.25
+  },
+  "note": "latencies include the headless-browser click and 50 ms API polling; PLC timers are 800 ms (jam), 1500 ms (stall), 500 ms (heartbeat)",
+  "checks": [
+    {
+      "name": "line is RUNNING with the belt at full speed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click 'Photo-eye stuck' -> PLC goes to FAULT with code 1 (jam timer)",
+      "pass": true,
+      "detail": "after 1.11 s"
+    },
+    {
+      "name": "belt stops, fault lamp on, hint names the cause, alarm listed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "fault removed + RESET -> IDLE; alarm stays listed (cleared, not acknowledged)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Acknowledge all -> cleared alarms disappear",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "START -> RUN again after the jam",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "click 'Belt stall' -> PLC FAULT code 2 (commanded to run, encoder not moving)",
+      "pass": true,
+      "detail": "after 1.98 s"
+    },
+    {
+      "name": "alarm 'belt stalled' listed and hint explains it",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "belt runs again at full speed after the stall is cleared",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "link loss: the plant's drive watchdog stops the belt without any PLC command",
+      "pass": true,
+      "detail": "after 0.54 s"
+    },
+    {
+      "name": "HMI shows 'PLC link lost' (badge, alarm, hint) instead of a stale RUN",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "link restored: the PLC itself noticed (heartbeat stale) and is in FAULT code 3",
+      "pass": true,
+      "detail": "0.25 s after restore"
+    },
+    {
+      "name": "RESET -> IDLE once the link is healthy",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "START -> RUN",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no active alarm left after recovery",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "batch completes and every item is in the right bin after all three faults",
+      "pass": true,
+      "detail": "bins={'A': {'A': 9}, 'B': {'B': 5}, 'REJ': {'DEFECT': 4}} truth={'A': 9, 'B': 5, 'DEFECT': 4}"
+    },
+    {
+      "name": "PLC reports no missed diverts (no E-STOP happened during the batch)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "OEE: quality equals good/total from ground truth",
+      "pass": true,
+      "detail": "Q=0.7778 expected 14/18"
+    },
+    {
+      "name": "OEE: A, P in [0,1] and OEE = A x P x Q",
+      "pass": true,
+      "detail": "A=1.0 P=0.7976 Q=0.7778 OEE=0.6204 (run 20.3 s of 20.3 s)"
+    },
+    {
+      "name": "HMI shows the same OEE numbers",
+      "pass": true,
+      "detail": "HMI=62.0 %"
+    },
+    {
+      "name": "no JavaScript errors in the browser console",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "all_passed": true
+}

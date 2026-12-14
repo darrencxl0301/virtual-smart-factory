@@ -1,0 +1,125 @@
+{
+  "generated": "2026-12-13 16:41:33 UTC",
+  "checks": [
+    {
+      "name": "boot: explicit RESET required, then IDLE with conveyor off",
+      "pass": true,
+      "detail": "boot_state=3"
+    },
+    {
+      "name": "START -> RUN, conveyor energised",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "STOP (NC opened) -> IDLE",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "jam: TON(500 ms) -> FAULT",
+      "pass": true,
+      "detail": "after 0.538s"
+    },
+    {
+      "name": "fault de-energises conveyor + lamp",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "fault is latched (no self-recovery)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "RESET clears fault -> IDLE",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "E-STOP from RUN preempts -> ESTOP",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "E-STOP release does NOT auto-restart",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "START ignored while ESTOP latched",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "RESET after E-STOP -> IDLE (still not running)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "E-STOP from IDLE -> ESTOP",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "program + modbus_master config survive runtime restart",
+      "pass": true,
+      "detail": "status=STATUS:RUNNING"
+    }
+  ],
+  "environment": {
+    "runtime_version": "v4.4.1",
+    "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+    "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a",
+    "python": "3.13.18",
+    "host_cores": 2
+  },
+  "bundle": {
+    "zip": "build/program.zip",
+    "md5": "3cb156c3b8ba16a3a50880ec7c7df4e4",
+    "bytes": 103424
+  },
+  "compile": {
+    "status": "SUCCESS",
+    "exit_code": 0,
+    "log_tail": [
+      "[DEBUG] Final state - modbus_slave: enabled=False, config_path='./core/src/drivers/plugins/python/modbus_slave/modbus_slave_config.json'\n",
+      "[DEBUG] Final state - modbus_master: enabled=True, config_path='./core/src/drivers/plugins/python/modbus_master/modbus_master.json'\n",
+      "[DEBUG] Final state - opcua: enabled=False, config_path='./core/src/drivers/plugins/python/opcua/opcua.json'\n",
+      "[DEBUG] Final state - s7comm: enabled=False, config_path='./core/src/drivers/plugins/native/s7comm/s7comm_config.json'\n",
+      "[DEBUG] Final state - ethercat: enabled=False, config_path='./build/plugins/ethercat_iomapping.json'\n",
+      "[INFO] Plugin summary: 1/5 enabled (3 Python, 2 Native)\n"
+    ]
+  },
+  "plc_connected_to_plant": 2,
+  "timing": {
+    "start_to_run_ms": {
+      "n": 30,
+      "min": 20.5,
+      "p50": 40.0,
+      "p95": 40.7,
+      "max": 40.7
+    },
+    "stop_to_idle_ms": {
+      "n": 30,
+      "min": 20.5,
+      "p50": 20.9,
+      "p95": 40.6,
+      "max": 40.7
+    },
+    "plc_scans_per_s": 50.2,
+    "plc_target_scan_ms": 20,
+    "master_write_interval_ms": {
+      "n": 248,
+      "min": 19.2,
+      "p50": 20.1,
+      "p95": 20.5,
+      "max": 22.3
+    }
+  },
+  "persistence": {
+    "status_after_restart": "STATUS:RUNNING",
+    "program_and_master_config_survived_restart": true
+  },
+  "all_passed": true
+}

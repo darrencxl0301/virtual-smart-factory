@@ -1,0 +1,146 @@
+{
+  "summary": {
+    "trials": 22,
+    "skipped": 0,
+    "pushed_in_time": 8,
+    "not_pushed": 14,
+    "silent_losses": 0,
+    "over_reports": 3
+  },
+  "trials": [
+    {
+      "offset_mm": -90,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 0
+    },
+    {
+      "offset_mm": -70,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 0
+    },
+    {
+      "offset_mm": -50,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 0
+    },
+    {
+      "offset_mm": -40,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -30,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -20,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -10,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 0,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 10,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 20,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 30,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -90,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 0
+    },
+    {
+      "offset_mm": -70,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 0
+    },
+    {
+      "offset_mm": -50,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -40,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -30,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -20,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": -10,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 0,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 10,
+      "bin": "A",
+      "pushed": false,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 20,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 1
+    },
+    {
+      "offset_mm": 30,
+      "bin": "B",
+      "pushed": true,
+      "plc_missed_delta": 1
+    }
+  ],
+  "runtime_commit": "fe0ccceb95406c3ad35ad9aa6490966b8cd09be7",
+  "strucpp_commit": "5bc4bc3ff6e1fae24abfcec039225a9782b1412a"
+}
