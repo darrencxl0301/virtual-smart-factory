@@ -18,6 +18,10 @@ A real [OpenPLC Runtime v4](https://github.com/Autonomy-Logic/openplc-runtime) e
 
 Design and decisions: [docs/DESIGN.md](docs/DESIGN.md).
 
+![HMI with the 3D sorting line driven by a real OpenPLC runtime](docs/img/p2-hmi-running.png)
+
+*Screenshot from the browser-driven verification run: every number on the right comes from the live PLC image.*
+
 ## Architecture
 
 ```
